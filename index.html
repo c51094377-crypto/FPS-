@@ -17,7 +17,7 @@
             width: 100%;
             height: 100%;
             overflow: hidden;
-            background-color: #0b1318;
+            background-color: #111a21;
             font-family: sans-serif;
             color: #d8e2dc;
         }
@@ -54,7 +54,7 @@
             text-shadow: 1px 1px 2px #000;
         }
         .hud-panel {
-            background: rgba(15, 23, 30, 0.75);
+            background: rgba(15, 23, 30, 0.85);
             border: 1px solid #3b5249;
             padding: 8px 12px;
             border-radius: 4px;
@@ -130,7 +130,7 @@
         .act-btn {
             width: 60px;
             height: 60px;
-            background: rgba(30, 45, 55, 0.8);
+            background: rgba(30, 45, 55, 0.85);
             border: 2px solid #5a7d6d;
             border-radius: 50%;
             color: #fff;
@@ -143,7 +143,7 @@
             box-shadow: 0 4px 6px rgba(0,0,0,0.3);
         }
         .act-btn:active {
-            background: rgba(70, 105, 90, 0.9);
+            background: rgba(70, 105, 90, 0.95);
             transform: scale(0.95);
         }
 
@@ -156,7 +156,7 @@
         }
         .top-btn {
             padding: 8px 12px;
-            background: rgba(30, 45, 55, 0.8);
+            background: rgba(30, 45, 55, 0.85);
             border: 1px solid #5a7d6d;
             border-radius: 4px;
             color: #fff;
@@ -174,7 +174,7 @@
         }
         .wep-btn {
             padding: 8px 14px;
-            background: rgba(20, 30, 38, 0.8);
+            background: rgba(20, 30, 38, 0.85);
             border: 1px solid #4a6b5d;
             color: #b0c4bc;
             font-size: 11px;
@@ -184,7 +184,7 @@
         .wep-btn.active {
             border-color: #e09f3e;
             color: #fff;
-            background: rgba(60, 80, 70, 0.9);
+            background: rgba(60, 80, 70, 0.95);
         }
 
         #modal-map {
@@ -234,7 +234,7 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(8, 14, 18, 0.98);
+            background: rgba(11, 19, 24, 0.98);
             z-index: 20;
             display: flex;
             flex-direction: column;
@@ -279,7 +279,7 @@
             gap: 10px;
         }
         .inv-item-btn {
-            background: rgba(20,30,38,0.8);
+            background: rgba(20,30,38,0.85);
             border: 1px solid #4a6b5d;
             padding: 6px 10px;
             border-radius: 4px;
@@ -287,6 +287,7 @@
             color: #fff;
         }
     </style>
+    <!-- Three.js CDN (cdnjs reliable source) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body>
@@ -355,7 +356,7 @@
 
     <div id="screen-overlay">
         <h1>FRONTIER TRENCH 3D</h1>
-        <p>4000m x 4000mの戦場。中央2000mは起伏のある平野、外周は森林。味方25人と協力して敵26人を迎撃せよ。シャベル装備でどこまでも深く地面を掘り下げ可能。</p>
+        <p id="start-msg">4000m x 4000mの戦場。中央2000mは起伏のある平野、外周は森林。シャベル装備でどこまでも深く地面を掘り下げ可能。</p>
         <div>
             <button class="primary-btn" id="start-btn">戦闘開始 (新規作戦)</button>
             <button class="primary-btn" id="resume-btn" style="display:none; background:#2a483b;">前回の作戦から再開</button>
@@ -394,9 +395,7 @@
 
         let allies = [];
         let enemies = [];
-        let flags = [];
-        let trenches = [];
-        let activeTrenches = []; // 掘り下げたデータ (深さ上限なし累積)
+        let activeTrenches = [];
         let fortifications = [];
 
         let scene, camera, renderer;
@@ -408,15 +407,20 @@
         let lookTouchId = null;
         let lastTouchPos = { x: 0, y: 0 };
 
-        const SAVE_KEY = 'frontier_trench_save_v2';
+        const SAVE_KEY = 'frontier_trench_save_v3';
 
         function init() {
             try {
+                if (typeof THREE === 'undefined') {
+                    document.getElementById('start-msg').innerText = 'エラー: Three.jsライブラリの読み込みに失敗しました。インターネット接続をご確認ください。';
+                    return;
+                }
                 initThree();
                 setupUI();
                 checkSavedGame();
             } catch(e) {
                 console.error("Initialization error:", e);
+                document.getElementById('start-msg').innerText = '初期化エラー: ' + e.message;
             }
         }
 
@@ -427,7 +431,7 @@
             }
         }
 
-        // 地面生成および「掘り下げのみ・上限なし」の計算
+        // 地面生成および「掘り下げのみ・上限なし（累積）」の計算
         function getTerrainHeight(x, z) {
             let baseH = 0;
             if (Math.abs(x) < PLAIN_SIZE/2 && Math.abs(z) < PLAIN_SIZE/2) {
@@ -442,7 +446,7 @@
                 let d = Math.hypot(t.x - x, t.z - z);
                 if (d < t.radius) {
                     let factor = (1 - (d / t.radius));
-                    baseH -= t.depth * factor * factor; // 掘り下げ量 (depth) を減算
+                    baseH -= t.depth * factor * factor;
                 }
             }
 
@@ -452,22 +456,24 @@
         function initThree() {
             const container = document.getElementById('canvas-container');
             scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x0b1318);
-            scene.fog = new THREE.FogExp2(0x0b1318, 0.0008);
+            scene.background = new THREE.Color(0x111a21);
+            scene.fog = new THREE.FogExp2(0x111a21, 0.0008);
 
             camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.5, 5000);
-            renderer = new THREE.WebGLRenderer({ antialias: true });
+            
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
             renderer.setSize(window.innerWidth, window.innerHeight);
             renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
             container.appendChild(renderer.domElement);
 
-            const ambientLight = new THREE.AmbientLight(0x405060, 0.6);
+            const ambientLight = new THREE.AmbientLight(0x506070, 0.8);
             scene.add(ambientLight);
 
-            const sunLight = new THREE.DirectionalLight(0xffeedd, 0.8);
+            const sunLight = new THREE.DirectionalLight(0xffeedd, 1.0);
             sunLight.position.set(1000, 2000, 1000);
             scene.add(sunLight);
 
+            // 地面ジオメトリ生成 (解像度を高めに設定)
             terrainGeom = new THREE.PlaneGeometry(MAP_SIZE, MAP_SIZE, 128, 128);
             terrainGeom.rotateX(-Math.PI / 2);
             updateTerrainGeometry();
@@ -542,7 +548,7 @@
 
             player.x = -1800;
             player.z = 1800;
-            player.y = getTerrainHeight(player.x, player.z);
+            player.y = getTerrainHeight(player.x, player.z) + 4;
 
             for (let i = 0; i < 25; i++) {
                 let ax = player.x + (Math.random() - 0.5) * 80;
@@ -746,8 +752,8 @@
 
         function toggleNightVision() {
             isNight = !isNight;
-            scene.background.setHex(isNight ? 0x020508 : 0x0b1318);
-            scene.fog.color.setHex(isNight ? 0x020508 : 0x0b1318);
+            scene.background.setHex(isNight ? 0x03070b : 0x111a21);
+            scene.fog.color.setHex(isNight ? 0x03070b : 0x111a21);
         }
 
         function reloadWeapon() {
@@ -764,12 +770,12 @@
 
         function performAction() {
             if (player.weapon === 'shovel') {
-                // シャベルで掘る（掘り下げ累積：上限なしでどんどん深くできる）
+                // シャベルで掘る（掘り下げ累積：上限なし）
                 let existing = activeTrenches.find(t => Math.hypot(t.x - player.x, t.z - player.z) < 6);
                 if (existing) {
-                    existing.depth += 3; // 掘るたびにさらに深く
+                    existing.depth += 4;
                 } else {
-                    activeTrenches.push({ x: player.x, z: player.z, radius: 8, depth: 4 });
+                    activeTrenches.push({ x: player.x, z: player.z, radius: 8, depth: 6 });
                 }
                 updateTerrainGeometry();
             } else {
@@ -848,18 +854,6 @@
                 allies.forEach(a => {
                     ctx.fillRect(offsetX + a.x * scale - 2, offsetY + a.z * scale - 2, 4, 4);
                 });
-
-                ctx.strokeStyle = '#d97706';
-                ctx.lineWidth = 2;
-                trenches.forEach(path => {
-                    ctx.beginPath();
-                    path.forEach((pt, idx) => {
-                        let cx = offsetX + pt.x * scale;
-                        let cz = offsetY + pt.z * scale;
-                        if (idx === 0) ctx.moveTo(cx, cz); else ctx.lineTo(cx, cz);
-                    });
-                    ctx.stroke();
-                });
             }
 
             drawMap();
@@ -890,7 +884,6 @@
                 if (!isDrawing) return;
                 isDrawing = false;
                 if (currentPath.length > 1) {
-                    trenches.push(currentPath);
                     if (allies.length > 0) {
                         let targetAlly = allies[Math.floor(Math.random() * allies.length)];
                         targetAlly.targetTrench = currentPath[0];
@@ -912,7 +905,7 @@
                         a.x += (dx / dist) * 15 * delta;
                         a.z += (dz / dist) * 15 * delta;
                     } else {
-                        activeTrenches.push({ x: a.x, z: a.z, radius: 6, depth: 5 });
+                        activeTrenches.push({ x: a.x, z: a.z, radius: 6, depth: 6 });
                         updateTerrainGeometry();
                         a.state = 'idle';
                     }
@@ -969,8 +962,8 @@
                 if (!player.onGround) {
                     player.vy -= 15 * delta;
                     player.y += player.vy * delta;
-                    if (player.y <= groundY) {
-                        player.y = groundY;
+                    if (player.y <= groundY + 4) {
+                        player.y = groundY + 4;
                         player.onGround = true;
                         player.vy = 0;
                     }
