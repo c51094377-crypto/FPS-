@@ -17,7 +17,7 @@
             width: 100%;
             height: 100%;
             overflow: hidden;
-            background-color: #111a21;
+            background-color: #1a2634;
             font-family: sans-serif;
             color: #d8e2dc;
         }
@@ -287,7 +287,6 @@
             color: #fff;
         }
     </style>
-    <!-- Three.js CDN (cdnjs reliable source) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body>
@@ -407,17 +406,19 @@
         let lookTouchId = null;
         let lastTouchPos = { x: 0, y: 0 };
 
-        const SAVE_KEY = 'frontier_trench_save_v3';
+        const SAVE_KEY = 'frontier_trench_save_v4';
 
         function init() {
             try {
                 if (typeof THREE === 'undefined') {
-                    document.getElementById('start-msg').innerText = 'エラー: Three.jsライブラリの読み込みに失敗しました。インターネット接続をご確認ください。';
+                    document.getElementById('start-msg').innerText = 'エラー: Three.jsの読み込みに失敗しました。';
                     return;
                 }
                 initThree();
                 setupUI();
                 checkSavedGame();
+                // 起動時に強制レンダリングを1回実行して黒画面を防ぐ
+                renderer.render(scene, camera);
             } catch(e) {
                 console.error("Initialization error:", e);
                 document.getElementById('start-msg').innerText = '初期化エラー: ' + e.message;
@@ -431,7 +432,6 @@
             }
         }
 
-        // 地面生成および「掘り下げのみ・上限なし（累積）」の計算
         function getTerrainHeight(x, z) {
             let baseH = 0;
             if (Math.abs(x) < PLAIN_SIZE/2 && Math.abs(z) < PLAIN_SIZE/2) {
@@ -441,7 +441,6 @@
                 baseH = Math.sin(x * 0.003) * Math.cos(z * 0.003) * 15 + 5;
             }
 
-            // 掘り下げ処理（盛り上がりは一切なし、掘り下げる深さに上限なし）
             for (let t of activeTrenches) {
                 let d = Math.hypot(t.x - x, t.z - z);
                 if (d < t.radius) {
@@ -456,33 +455,31 @@
         function initThree() {
             const container = document.getElementById('canvas-container');
             scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x111a21);
-            scene.fog = new THREE.FogExp2(0x111a21, 0.0008);
+            scene.background = new THREE.Color(0x1a2634);
+            scene.fog = new THREE.FogExp2(0x1a2634, 0.0008);
 
             camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.5, 5000);
             
-            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+            renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
             renderer.setSize(window.innerWidth, window.innerHeight);
             renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
             container.appendChild(renderer.domElement);
 
-            const ambientLight = new THREE.AmbientLight(0x506070, 0.8);
+            const ambientLight = new THREE.AmbientLight(0x708090, 1.0);
             scene.add(ambientLight);
 
-            const sunLight = new THREE.DirectionalLight(0xffeedd, 1.0);
+            const sunLight = new THREE.DirectionalLight(0xffeedd, 1.2);
             sunLight.position.set(1000, 2000, 1000);
             scene.add(sunLight);
 
-            // 地面ジオメトリ生成 (解像度を高めに設定)
-            terrainGeom = new THREE.PlaneGeometry(MAP_SIZE, MAP_SIZE, 128, 128);
+            terrainGeom = new THREE.PlaneGeometry(MAP_SIZE, MAP_SIZE, 64, 64);
             terrainGeom.rotateX(-Math.PI / 2);
             updateTerrainGeometry();
 
             const terrainMat = new THREE.MeshStandardMaterial({
-                color: 0x314438,
+                color: 0x3b5243,
                 roughness: 0.9,
-                metalness: 0.1,
-                flatShading: true
+                metalness: 0.1
             });
             terrainMesh = new THREE.Mesh(terrainGeom, terrainMat);
             scene.add(terrainMesh);
@@ -498,12 +495,12 @@
         }
 
         function createForests() {
-            const treeGeom = new THREE.ConeGeometry(8, 30, 5);
-            const trunkGeom = new THREE.CylinderGeometry(2, 3, 10, 5);
+            const treeGeom = new THREE.ConeGeometry(8, 30, 4);
+            const trunkGeom = new THREE.CylinderGeometry(2, 3, 10, 4);
             const treeMat = new THREE.MeshStandardMaterial({ color: 0x1c2b22, roughness: 0.9 });
             const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3d2817, roughness: 0.9 });
 
-            for (let i = 0; i < 300; i++) {
+            for (let i = 0; i < 200; i++) {
                 let rx = (Math.random() - 0.5) * (MAP_SIZE - 200);
                 let rz = (Math.random() - 0.5) * (MAP_SIZE - 200);
                 if (Math.abs(rx) < 1200 && Math.abs(rz) < 1200) continue;
@@ -548,7 +545,7 @@
 
             player.x = -1800;
             player.z = 1800;
-            player.y = getTerrainHeight(player.x, player.z) + 4;
+            player.y = getTerrainHeight(player.x, player.z) + 5;
 
             for (let i = 0; i < 25; i++) {
                 let ax = player.x + (Math.random() - 0.5) * 80;
@@ -631,7 +628,6 @@
             });
             document.getElementById('build-btn').addEventListener('click', buildFortification);
 
-            // Touch Joystick & Look
             const joyZone = document.getElementById('joystick-zone');
             const joyKnob = document.getElementById('joystick-knob');
 
@@ -752,8 +748,8 @@
 
         function toggleNightVision() {
             isNight = !isNight;
-            scene.background.setHex(isNight ? 0x03070b : 0x111a21);
-            scene.fog.color.setHex(isNight ? 0x03070b : 0x111a21);
+            scene.background.setHex(isNight ? 0x050b12 : 0x1a2634);
+            scene.fog.color.setHex(isNight ? 0x050b12 : 0x1a2634);
         }
 
         function reloadWeapon() {
@@ -770,7 +766,6 @@
 
         function performAction() {
             if (player.weapon === 'shovel') {
-                // シャベルで掘る（掘り下げ累積：上限なし）
                 let existing = activeTrenches.find(t => Math.hypot(t.x - player.x, t.z - player.z) < 6);
                 if (existing) {
                     existing.depth += 4;
@@ -962,13 +957,13 @@
                 if (!player.onGround) {
                     player.vy -= 15 * delta;
                     player.y += player.vy * delta;
-                    if (player.y <= groundY + 4) {
-                        player.y = groundY + 4;
+                    if (player.y <= groundY + 5) {
+                        player.y = groundY + 5;
                         player.onGround = true;
                         player.vy = 0;
                     }
                 } else {
-                    player.y = groundY + (player.isCrouching ? 2 : 4);
+                    player.y = groundY + (player.isCrouching ? 2 : 5);
                 }
 
                 camera.position.set(player.x, player.y, player.z);
