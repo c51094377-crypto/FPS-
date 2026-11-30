@@ -2,256 +2,223 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <title>4000x4000 掘削可能マップ</title>
+    <title>3D 掘削 & 地下水システム</title>
     <style>
         body {
             margin: 0;
             overflow: hidden;
-            background: #111;
+            background: #000;
             font-family: sans-serif;
-            color: #fff;
             user-select: none;
         }
         #ui {
             position: absolute;
-            top: 10px;
-            left: 10px;
-            background: rgba(0, 0, 0, 0.7);
-            padding: 10px 15px;
+            top: 15px;
+            left: 15px;
+            background: rgba(0, 0, 0, 0.75);
+            color: #fff;
+            padding: 12px 18px;
             border-radius: 8px;
-            z-index: 10;
             pointer-events: none;
+            z-index: 10;
         }
-        h1 { font-size: 16px; margin: 0 0 5px 0; }
-        p { font-size: 12px; margin: 3px 0; color: #ccc; }
-        canvas {
-            display: block;
-            cursor: grab;
-        }
-        canvas:active {
-            cursor: grabbing;
-        }
+        h1 { font-size: 16px; margin: 0 0 6px 0; color: #4df; }
+        p { font-size: 12px; margin: 4px 0; color: #ccc; }
     </style>
 </head>
 <body>
 
     <div id="ui">
-        <h1>4000x4000 サバイバルマップ</h1>
-        <p>・画面ドラッグ：マップ移動</p>
-        <p>・マウスホイール：ズームイン/アウト</p>
-        <p>・クリック / ドラッグ：地面を掘削する</p>
+        <h1>3D 採掘 & 地下水シミュレーター</h1>
+        <p>・左クリック：ブロックを掘削する</p>
+        <p>・右クリック＋ドラッグ：視点回転</p>
+        <p>・ホイール：ズームイン / アウト</p>
+        <p style="color: #ff9; margin-top: 8px;">※深度200（基準より下）に達すると水が出現します</p>
     </div>
 
-    <canvas id="mapCanvas"></canvas>
-
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script>
-        const canvas = document.getElementById('mapCanvas');
-        const ctx = canvas.getContext('2d');
+        // シーン、カメラ、レンダラーの初期化
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x1a1a24);
 
-        function resize() {
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
-        }
-        window.addEventListener('resize', resize);
-        resize();
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 25, 25);
 
-        // マップ設定
-        const MAP_SIZE = 4000;
-        const CENTER = MAP_SIZE / 2;
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        document.body.appendChild(renderer.domElement);
 
-        // カメラ設定
-        let camera = {
-            x: CENTER,
-            y: CENTER,
-            zoom: 0.5
-        };
+        // ライト設定
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambientLight);
 
-        let isDragging = false;
-        let startX, startY;
-        let hasMoved = false;
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        dirLight.position.set(20, 40, 20);
+        dirLight.castShadow = true;
+        scene.add(dirLight);
 
-        // 簡易的なノイズ関数（地形生成用）
-        function pseudoNoise(x, y) {
-            return Math.sin(x * 0.002) * Math.cos(y * 0.002) + Math.sin(x * 0.01) * 0.2;
-        }
+        // マップ設定 (グリッドサイズ)
+        const MAP_SIZE_X = 15;
+        const MAP_SIZE_Z = 15;
+        const MAX_HEIGHT = 10; // 縦方向のブロック数
+        
+        // 基準面から深さ200を表現するための設定（ここではブロックのレイヤーインデックスで管理）
+        // 表面から数えて一定の深さ（例: 下から2番目のレイヤー）を水層に設定
+        const WATER_LAYER = 2; 
 
-        // 掘削データを保持するグリッド（解像度ダウンサンプルして軽量化：4000を400グリッドに）
-        const GRID_SCALE = 10; // 1グリッド = 10x10 マップピクセル
-        const SUB_SIZE = MAP_SIZE / GRID_SCALE;
-        let heightMap = new Float32Array(SUB_SIZE * SUB_SIZE);
+        // ブロック管理用配列
+        let blocks = [];
 
-        // 初期地形データの構築
-        for (let gy = 0; gy < SUB_SIZE; gy++) {
-            for (let gx = 0; gx < SUB_SIZE; gx++) {
-                let mx = gx * GRID_SCALE + GRID_SCALE / 2;
-                let my = gy * GRID_SCALE + GRID_SCALE / 2;
-                let dist = Math.hypot(mx - CENTER, my - CENTER);
+        // マテリアル定義
+        const grassMat = new THREE.MeshLambertMaterial({ color: 0x3b83bd }); // 表面（草地風）
+        const dirtMat = new THREE.MeshLambertMaterial({ color: 0x8b5a2b });  // 土
+        const waterMat = new THREE.MeshStandardMaterial({ 
+            color: 0x1e90ff, 
+            transparent: true, 
+            opacity: 0.7, 
+            roughness: 0.1 
+        });
 
-                let h = 0;
-                if (dist < 2000) {
-                    // 中央平野・丘・川
-                    h = pseudoNoise(mx, my) * 30 + 10;
-                    // 川・池の彫り込み
-                    let river = Math.sin(mx * 0.005 + my * 0.003);
-                    if (Math.abs(river) < 0.15) {
-                        h -= 25; // 川底
-                    }
-                } else {
-                    // 2000以上は森・山岳地帯
-                    h = 60 + pseudoNoise(mx, my) * 70;
+        const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+
+        // ボクセル（ブロック）の生成
+        for (let x = 0; x < MAP_SIZE_X; x++) {
+            blocks[x] = [];
+            for (let z = 0; z < MAP_SIZE_Z; z++) {
+                blocks[x][z] = [];
+                for (let y = 0; y < MAX_HEIGHT; y++) {
+                    // 最上部は草、それ以外は土
+                    let mat = (y === MAX_HEIGHT - 1) ? grassMat : dirtMat;
+                    
+                    const mesh = new THREE.Mesh(boxGeo, mat);
+                    mesh.position.set(
+                        x - MAP_SIZE_X / 2 + 0.5,
+                        y,
+                        z - MAP_SIZE_Z / 2 + 0.5
+                    );
+                    mesh.castShadow = true;
+                    mesh.receiveShadow = true;
+
+                    // 独自のメタデータを付与
+                    mesh.userData = { gridX: x, gridZ: z, gridY: y, active: true };
+                    
+                    scene.add(mesh);
+                    blocks[x][z][y] = mesh;
                 }
-                heightMap[gy * SUB_SIZE + gx] = h;
             }
         }
+
+        // レイキャスト（クリック判定用）
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
 
         // 掘削処理
-        function dig(worldX, worldY, radius) {
-            let gxMin = Math.max(0, Math.floor((worldX - radius) / GRID_SCALE));
-            let gxMax = Math.min(SUB_SIZE - 1, Math.floor((worldX + radius) / GRID_SCALE));
-            let gyMin = Math.max(0, Math.floor((worldY - radius) / GRID_SCALE));
-            let gyMax = Math.min(SUB_SIZE - 1, Math.floor((worldY + radius) / GRID_SCALE));
+        window.addEventListener('mousedown', (e) => {
+            if (e.button !== 0) return; // 左クリックのみ
 
-            for (let gy = gyMin; gy <= gyMax; gy++) {
-                for (let gx = gxMin; gx <= gxMax; gx++) {
-                    let mx = gx * GRID_SCALE;
-                    let my = gy * GRID_SCALE;
-                    let dist = Math.hypot(mx - worldX, my - worldY);
-                    if (dist < radius) {
-                        let idx = gy * SUB_SIZE + gx;
-                        heightMap[idx] -= 15; // 掘削深度
-                        if (heightMap[idx] < -40) heightMap[idx] = -40; // 最低深度
-                    }
-                }
-            }
-        }
+            mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
 
-        // 描画ループ
-        function draw() {
-            ctx.fillStyle = '#0b131a';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            raycaster.setFromCamera(mouse, camera);
 
-            ctx.save();
-            ctx.translate(canvas.width / 2, canvas.height / 2);
-            ctx.scale(camera.zoom, camera.zoom);
-            ctx.translate(-camera.x, -camera.y);
-
-            // マップの背景を描画 (4000x4000)
-            ctx.fillStyle = '#1e3d2f';
-            ctx.fillRect(0, 0, MAP_SIZE, MAP_SIZE);
-
-            // グリッド単位で地形を描画
-            let step = GRID_SCALE;
-            for (let gy = 0; gy < SUB_SIZE; gy++) {
-                for (let gx = 0; gx < SUB_SIZE; gx++) {
-                    let mx = gx * step;
-                    let my = gy * step;
-                    let dist = Math.hypot(mx - CENTER, my - CENTER);
-                    let h = heightMap[gy * SUB_SIZE + gx];
-
-                    let color = '#2c5e3b'; // 平野・草地
-
-                    if (dist >= 2000) {
-                        // 森エリア
-                        let forestVal = (gx + gy) % 3;
-                        color = forestVal === 0 ? '#1b4d2e' : '#143820';
-                        if (h > 90) color = '#556b2f'; // 高地・山
-                    } else {
-                        // 中央平野エリア
-                        if (h < -10) {
-                            color = '#1e4d6b'; // 水（川・池）
-                        } else if (h < 0) {
-                            color = '#38768a'; // 浅瀬
-                        } else if (h > 45) {
-                            color = '#8fbc8f'; // 丘
+            // アクティブなブロックのみを対象に判定
+            let activeMeshes = [];
+            for (let x = 0; x < MAP_SIZE_X; x++) {
+                for (let z = 0; z < MAP_SIZE_Z; z++) {
+                    for (let y = 0; y < MAX_HEIGHT; y++) {
+                        if (blocks[x][z][y] && blocks[x][z][y].userData.active) {
+                            activeMeshes.push(blocks[x][z][y]);
                         }
                     }
-
-                    // 掘削された部分の表現
-                    if (h < -20) {
-                        color = '#112233';
-                    }
-
-                    ctx.fillStyle = color;
-                    ctx.fillRect(mx, my, step, step);
                 }
             }
 
-            // 境界線（半径2000のライン）の表示
-            ctx.beginPath();
-            ctx.arc(CENTER, CENTER, 2000, 0, Math.PI * 2);
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
-            ctx.lineWidth = 4 / camera.zoom;
-            ctx.setLineDash([10, 10]);
-            ctx.stroke();
-            ctx.setLineDash([]);
+            const intersects = raycaster.intersectObjects(activeMeshes);
 
-            // 中央地点マーク
-            ctx.fillStyle = '#ffcc00';
-            ctx.beginPath();
-            ctx.arc(CENTER, CENTER, 8, 0, Math.PI * 2);
-            ctx.fill();
+            if (intersects.length > 0) {
+                const hit = intersects[0].object;
+                const { gridX, gridZ, gridY } = hit.userData;
 
-            ctx.restore();
-            requestAnimationFrame(draw);
+                // ブロックを非表示（掘削）にする
+                hit.userData.active = false;
+                scene.remove(hit);
+
+                // もし「水層（設定した深さ）」まで掘り下げたら、その場所に水ブロックを出現させる
+                if (gridY <= WATER_LAYER) {
+                    const waterMesh = new THREE.Mesh(boxGeo, waterMat);
+                    waterMesh.position.copy(hit.position);
+                    waterMesh.userData = { isWater: true };
+                    scene.add(waterMesh);
+                }
+            }
+        });
+
+        // カメラ操作（簡易オービットコントロール）
+        let isDragging = false;
+        let previousMousePosition = { x: 0, y: 0 };
+        let cameraAngleX = 0;
+        let cameraAngleY = Math.PI / 4;
+        let cameraDistance = 35;
+
+        window.addEventListener('mousedown', (e) => {
+            if (e.button === 2) { // 右クリック
+                isDragging = true;
+            }
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+
+            const deltaX = e.clientX - previousMousePosition.x;
+            const deltaY = e.clientY - previousMousePosition.y;
+
+            cameraAngleX -= deltaX * 0.005;
+            cameraAngleY = Math.min(Math.max(0.1, cameraAngleY - deltaY * 0.005), Math.PI / 2 - 0.05);
+
+            updateCameraPosition();
+
+            previousMousePosition = { x: e.clientX, y: e.clientY };
+        });
+
+        window.addEventListener('mouseup', (e) => {
+            if (e.button === 2) isDragging = false;
+        });
+
+        window.addEventListener('contextmenu', (e) => e.preventDefault()); // 右クリックメニュー抑制
+
+        window.addEventListener('wheel', (e) => {
+            cameraDistance = Math.min(Math.max(10, cameraDistance + e.deltaY * 0.05), 60);
+            updateCameraPosition();
+        });
+
+        function updateCameraPosition() {
+            camera.position.x = cameraDistance * Math.sin(cameraAngleY) * sinWithAngle(cameraAngleX);
+            camera.position.z = cameraDistance * Math.sin(cameraAngleY) * cosWithAngle(cameraAngleX);
+            camera.position.y = cameraDistance * Math.cos(cameraAngleY);
+            camera.lookAt(0, 2, 0);
         }
 
-        // マウス操作系
-        canvas.addEventListener('mousedown', (e) => {
-            isDragging = true;
-            hasMoved = false;
-            startX = e.clientX;
-            startY = e.clientY;
+        function sinWithAngle(a) { return Math.sin(a); }
+        function cosWithAngle(a) { return Math.cos(a); }
+
+        updateCameraPosition();
+
+        // アニメーションループ
+        function animate() {
+            requestAnimationFrame(animate);
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // ウィンドウリサイズ対応
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
         });
-
-        canvas.addEventListener('mousemove', (e) => {
-            if (!isDragging) return;
-            let dx = e.clientX - startX;
-            let dy = e.clientY - startY;
-
-            if (Math.hypot(dx, dy) > 3) {
-                hasMoved = true;
-            }
-
-            camera.x -= dx / camera.zoom;
-            camera.y -= dy / camera.zoom;
-
-            // マップ範囲外への移動制限
-            camera.x = Math.max(0, Math.min(MAP_SIZE, camera.x));
-            camera.y = Math.max(0, Math.min(MAP_SIZE, camera.y));
-
-            startX = e.clientX;
-            startY = e.clientY;
-        });
-
-        canvas.addEventListener('mouseup', (e) => {
-            isDragging = false;
-            if (!hasMoved) {
-                // クリックされた位置のワールド座標を計算
-                const rect = canvas.getBoundingClientRect();
-                const clientX = e.clientX - rect.left;
-                const clientY = e.clientY - rect.top;
-
-                const worldX = (clientX - canvas.width / 2) / camera.zoom + camera.x;
-                const worldY = (clientY - canvas.height / 2) / camera.zoom + camera.y;
-
-                if (worldX >= 0 && worldX <= MAP_SIZE && worldY >= 0 && worldY <= MAP_SIZE) {
-                    dig(worldX, worldY, 40); // 半径40の範囲を掘削
-                }
-            }
-        });
-
-        canvas.addEventListener('wheel', (e) => {
-            e.preventDefault();
-            const zoomFactor = 1.1;
-            if (e.deltaY < 0) {
-                camera.zoom = Math.min(3.0, camera.zoom * zoomFactor);
-            } else {
-                camera.zoom = Math.max(0.15, camera.zoom / zoomFactor);
-            }
-        }, { passive: false });
-
-        // 開始位置を中央に設定して描画開始
-        requestAnimationFrame(draw);
     </script>
 </body>
 </html>
