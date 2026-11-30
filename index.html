@@ -41,7 +41,6 @@
         .interactive {
             pointer-events: auto;
         }
-        /* HUD & Controls */
         #hud-top {
             position: absolute;
             top: 10px;
@@ -98,7 +97,6 @@
             background: rgba(255, 255, 255, 0.9);
         }
 
-        /* Virtual Joysticks & Buttons */
         #joystick-zone {
             position: absolute;
             bottom: 30px;
@@ -189,7 +187,6 @@
             background: rgba(60, 80, 70, 0.9);
         }
 
-        /* Tactical Map Modal */
         #modal-map {
             position: absolute;
             top: 50%;
@@ -231,14 +228,13 @@
             font-weight: bold;
         }
 
-        /* Start / Menu Overlays */
         #screen-overlay {
             position: absolute;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(8, 14, 18, 0.92);
+            background: rgba(8, 14, 18, 0.98);
             z-index: 20;
             display: flex;
             flex-direction: column;
@@ -291,7 +287,6 @@
             color: #fff;
         }
     </style>
-    <!-- Three.js CDN -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body>
@@ -317,9 +312,9 @@
         </div>
 
         <div id="inventory-panel">
-            <button class="inv-item-btn interactive" id="use-medkit-btn">医療キット (残り: <span id="count-medkit">3</span>)</button>
-            <button class="inv-item-btn interactive" id="use-food-btn">食料 (残り: <span id="count-food">3</span>)</button>
-            <button class="inv-item-btn interactive" id="use-water-btn">水 (残り: <span id="count-water">3</span>)</button>
+            <button class="inv-item-btn interactive" id="use-medkit-btn">医療キット (<span id="count-medkit">3</span>)</button>
+            <button class="inv-item-btn interactive" id="use-food-btn">食料 (<span id="count-food">3</span>)</button>
+            <button class="inv-item-btn interactive" id="use-water-btn">水 (<span id="count-water">3</span>)</button>
         </div>
 
         <div id="top-right-controls">
@@ -349,20 +344,18 @@
         </div>
     </div>
 
-    <!-- Tactical Map Modal -->
     <div id="modal-map" class="interactive">
         <div class="modal-header">
-            <span>戦術マップ (フォグ・オブ・ウォー / 塹壕線描画)</span>
+            <span>戦術マップ (塹壕線描画)</span>
             <button class="close-btn" id="close-map-btn">閉じる</button>
         </div>
-        <p style="font-size: 11px; color: #9ab0a4; margin-bottom: 8px;">画面をドラッグして味方NPCへ向けて塹壕の線を引いてください。NPCが自動で掘削に向かいます。</p>
+        <p style="font-size: 11px; color: #9ab0a4; margin-bottom: 8px;">画面をドラッグして味方NPCへ向けて塹壕の線を引いてください。</p>
         <canvas id="map-canvas"></canvas>
     </div>
 
-    <!-- Start / Resume Screen Overlay -->
     <div id="screen-overlay">
         <h1>FRONTIER TRENCH 3D</h1>
-        <p>4000m x 4000mの戦場。中央2000mは起伏のある平野、外周は深い森林。味方25人と協力して敵26人を迎撃せよ。準備フェーズの10分間に戦術地図で線を引いて塹壕を掘らせ、陣地を築け。</p>
+        <p>4000m x 4000mの戦場。中央2000mは起伏のある平野、外周は森林。味方25人と協力して敵26人を迎撃せよ。シャベル装備でどこまでも深く地面を掘り下げ可能。</p>
         <div>
             <button class="primary-btn" id="start-btn">戦闘開始 (新規作戦)</button>
             <button class="primary-btn" id="resume-btn" style="display:none; background:#2a483b;">前回の作戦から再開</button>
@@ -370,13 +363,12 @@
     </div>
 
     <script>
-        // Game Constants & Variables
         const MAP_SIZE = 4000;
         const PLAIN_SIZE = 2000;
         let gameStarted = false;
         let isNight = false;
-        let phase = 'prep'; // prep, combat
-        let prepTimer = 600; // 10 minutes in seconds
+        let phase = 'prep';
+        let prepTimer = 600;
 
         let player = {
             x: -1800,
@@ -393,42 +385,39 @@
             medkits: 3,
             food: 3,
             water: 3,
-            weapon: 'rifle', // rifle, mg, shovel
+            weapon: 'rifle',
             isSprinting: false,
             isCrouching: false,
             vy: 0,
             onGround: true
         };
 
-        // Inventories & Entities
         let allies = [];
         let enemies = [];
         let flags = [];
-        let trenches = []; // Array of path points drawn for trenching
-        let activeTrenches = []; // Actual excavated trench segments
-        let fortifications = []; // Sandbags, HMG nests, HQs, Bunkers, Ammo boxes
-        let exploredMap = []; // Grid for Fog of War
+        let trenches = [];
+        let activeTrenches = []; // 掘り下げたデータ (深さ上限なし累積)
+        let fortifications = [];
 
-        // Three.js Globals
         let scene, camera, renderer;
-        let terrainMesh;
-        let terrainGeom;
-        let unitGroup;
+        let terrainMesh, terrainGeom;
 
-        // Input & Touch States
         let joyTouchId = null;
         let joyOrigin = { x: 0, y: 0 };
         let joyVector = { x: 0, y: 0 };
         let lookTouchId = null;
         let lastTouchPos = { x: 0, y: 0 };
 
-        // Save / Resume State key
-        const SAVE_KEY = 'frontier_trench_save_v1';
+        const SAVE_KEY = 'frontier_trench_save_v2';
 
         function init() {
-            initThree();
-            setupUI();
-            checkSavedGame();
+            try {
+                initThree();
+                setupUI();
+                checkSavedGame();
+            } catch(e) {
+                console.error("Initialization error:", e);
+            }
         }
 
         function checkSavedGame() {
@@ -438,25 +427,22 @@
             }
         }
 
-        // Heightmap function for 4000x4000 terrain
+        // 地面生成および「掘り下げのみ・上限なし」の計算
         function getTerrainHeight(x, z) {
-            let distFromCenter = Math.sqrt(x*x + z*z);
             let baseH = 0;
-            // Plain area: center 2000x2000 (-1000 to 1000)
             if (Math.abs(x) < PLAIN_SIZE/2 && Math.abs(z) < PLAIN_SIZE/2) {
                 baseH = Math.sin(x * 0.005) * Math.cos(z * 0.005) * 8 + Math.sin(x * 0.02) * 2;
-                // Add minor bumps and craters
                 baseH += Math.sin(x * 0.05 + z * 0.05) * 1.5;
             } else {
-                // Forest / outer area
                 baseH = Math.sin(x * 0.003) * Math.cos(z * 0.003) * 15 + 5;
             }
 
-            // Check if player or NPCs dug trenches here
+            // 掘り下げ処理（盛り上がりは一切なし、掘り下げる深さに上限なし）
             for (let t of activeTrenches) {
                 let d = Math.hypot(t.x - x, t.z - z);
                 if (d < t.radius) {
-                    baseH -= (t.radius - d) * 0.4; // Depression for trench
+                    let factor = (1 - (d / t.radius));
+                    baseH -= t.depth * factor * factor; // 掘り下げ量 (depth) を減算
                 }
             }
 
@@ -473,28 +459,18 @@
             renderer = new THREE.WebGLRenderer({ antialias: true });
             renderer.setSize(window.innerWidth, window.innerHeight);
             renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-            renderer.shadowMap.enabled = true;
             container.appendChild(renderer.domElement);
 
-            // Lighting
             const ambientLight = new THREE.AmbientLight(0x405060, 0.6);
             scene.add(ambientLight);
 
             const sunLight = new THREE.DirectionalLight(0xffeedd, 0.8);
             sunLight.position.set(1000, 2000, 1000);
-            sunLight.castShadow = true;
             scene.add(sunLight);
 
-            // Create Terrain Geometry (Resolution 128x128 for 4000x4000)
             terrainGeom = new THREE.PlaneGeometry(MAP_SIZE, MAP_SIZE, 128, 128);
             terrainGeom.rotateX(-Math.PI / 2);
-            const posAttr = terrainGeom.attributes.position;
-            for (let i = 0; i < posAttr.count; i++) {
-                let px = posAttr.getX(i);
-                let pz = posAttr.getZ(i);
-                posAttr.setY(i, getTerrainHeight(px, pz));
-            }
-            terrainGeom.computeVertexNormals();
+            updateTerrainGeometry();
 
             const terrainMat = new THREE.MeshStandardMaterial({
                 color: 0x314438,
@@ -503,19 +479,16 @@
                 flatShading: true
             });
             terrainMesh = new THREE.Mesh(terrainGeom, terrainMat);
-            terrainMesh.receiveShadow = true;
             scene.add(terrainMesh);
 
-            // Add Trees in Forest Area (> 1000m from center)
             createForests();
-
-            // Flags (5 locations: center + 4 randomized >= 1000m from center)
             setupFlags();
 
-            unitGroup = new THREE.Group();
-            scene.add(unitGroup);
-
-            window.addEventListener('resize', onWindowResize);
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
         }
 
         function createForests() {
@@ -524,10 +497,9 @@
             const treeMat = new THREE.MeshStandardMaterial({ color: 0x1c2b22, roughness: 0.9 });
             const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3d2817, roughness: 0.9 });
 
-            for (let i = 0; i < 400; i++) {
+            for (let i = 0; i < 300; i++) {
                 let rx = (Math.random() - 0.5) * (MAP_SIZE - 200);
                 let rz = (Math.random() - 0.5) * (MAP_SIZE - 200);
-                // Keep center plain relatively open
                 if (Math.abs(rx) < 1200 && Math.abs(rz) < 1200) continue;
 
                 let ry = getTerrainHeight(rx, rz);
@@ -545,7 +517,6 @@
         }
 
         function setupFlags() {
-            // Center flag + 4 distant flags
             let flagPositions = [
                 { x: 0, z: 0 },
                 { x: 1200, z: 1200 },
@@ -557,18 +528,11 @@
             const poleGeom = new THREE.CylinderGeometry(0.5, 0.5, 20, 6);
             const flagMat = new THREE.MeshBasicMaterial({ color: 0xcccccc });
 
-            flagPositions.forEach((pos, idx) => {
+            flagPositions.forEach(pos => {
                 let ry = getTerrainHeight(pos.x, pos.z);
                 const pole = new THREE.Mesh(poleGeom, flagMat);
                 pole.position.set(pos.x, ry + 10, pos.z);
                 scene.add(pole);
-
-                flags.push({
-                    x: pos.x,
-                    z: pos.z,
-                    owner: 'neutral', // neutral, player, enemy
-                    mesh: pole
-                });
             });
         }
 
@@ -576,57 +540,35 @@
             allies = [];
             enemies = [];
 
-            // Player team start in forest (e.g. -1800, 1800)
             player.x = -1800;
             player.z = 1800;
             player.y = getTerrainHeight(player.x, player.z);
 
-            // 25 Allies
             for (let i = 0; i < 25; i++) {
                 let ax = player.x + (Math.random() - 0.5) * 80;
                 let az = player.z + (Math.random() - 0.5) * 80;
                 allies.push({
-                    x: ax,
-                    z: az,
-                    y: getTerrainHeight(ax, az),
-                    hp: 100,
-                    role: i < 5 ? 'mg' : 'rifle',
-                    state: 'idle', // idle, digging, fighting, moving
-                    targetTrench: null,
-                    rotY: 0
+                    x: ax, z: az, y: getTerrainHeight(ax, az),
+                    hp: 100, state: 'idle', targetTrench: null
                 });
             }
 
-            // 26 Enemies (Start opposite corner: 1800, -1800)
-            let enemyStartX = 1800;
-            let enemyStartZ = -1800;
             for (let i = 0; i < 26; i++) {
-                let ex = enemyStartX + (Math.random() - 0.5) * 100;
-                let ez = enemyStartZ + (Math.random() - 0.5) * 100;
+                let ex = 1800 + (Math.random() - 0.5) * 100;
+                let ez = -1800 + (Math.random() - 0.5) * 100;
                 enemies.push({
-                    x: ex,
-                    z: ez,
-                    y: getTerrainHeight(ex, ez),
-                    hp: 100,
-                    state: 'advance',
-                    rotY: 0,
-                    shootCooldown: 0
+                    x: ex, z: ez, y: getTerrainHeight(ex, ez),
+                    hp: 100
                 });
             }
         }
 
-        // Setup Controls & UI Handlers
         function setupUI() {
-            document.getElementById('start-btn').addEventListener('click', () => {
-                startGame(false);
-            });
-            document.getElementById('resume-btn').addEventListener('click', () => {
-                startGame(true);
-            });
+            document.getElementById('start-btn').addEventListener('click', () => startGame(false));
+            document.getElementById('resume-btn').addEventListener('click', () => startGame(true));
 
-            // Weapon Selector
             document.querySelectorAll('.wep-btn').forEach(btn => {
-                btn.addEventListener('click', (e) => {
+                btn.addEventListener('click', () => {
                     document.querySelectorAll('.wep-btn').forEach(b => b.classList.remove('active'));
                     btn.classList.add('active');
                     player.weapon = btn.getAttribute('data-wep');
@@ -634,7 +576,6 @@
                 });
             });
 
-            // Action Buttons
             document.getElementById('btn-crouch').addEventListener('click', () => {
                 player.isCrouching = !player.isCrouching;
                 document.getElementById('btn-crouch').style.background = player.isCrouching ? '#4a6b5d' : '';
@@ -649,17 +590,10 @@
                 player.isSprinting = !player.isSprinting;
                 document.getElementById('btn-sprint').style.background = player.isSprinting ? '#4a6b5d' : '';
             });
-            document.getElementById('btn-reload').addEventListener('click', () => {
-                reloadWeapon();
-            });
-            document.getElementById('btn-fire').addEventListener('click', () => {
-                performAction();
-            });
-            document.getElementById('btn-night').addEventListener('click', () => {
-                toggleNightVision();
-            });
+            document.getElementById('btn-reload').addEventListener('click', reloadWeapon);
+            document.getElementById('btn-fire').addEventListener('click', performAction);
+            document.getElementById('btn-night').addEventListener('click', toggleNightVision);
 
-            // Inventory Buttons
             document.getElementById('use-medkit-btn').addEventListener('click', () => {
                 if (player.medkits > 0 && player.hp < player.maxHp) {
                     player.medkits--;
@@ -682,7 +616,6 @@
                 }
             });
 
-            // Map Modal
             document.getElementById('map-btn').addEventListener('click', () => {
                 document.getElementById('modal-map').style.display = 'flex';
                 initTacticalMap();
@@ -690,11 +623,9 @@
             document.getElementById('close-map-btn').addEventListener('click', () => {
                 document.getElementById('modal-map').style.display = 'none';
             });
-            document.getElementById('build-btn').addEventListener('click', () => {
-                buildFortification();
-            });
+            document.getElementById('build-btn').addEventListener('click', buildFortification);
 
-            // Joystick Touch Handling
+            // Touch Joystick & Look
             const joyZone = document.getElementById('joystick-zone');
             const joyKnob = document.getElementById('joystick-knob');
 
@@ -739,13 +670,10 @@
                         joyKnob.style.transform = `translate(0px, 0px)`;
                         joyVector = { x: 0, y: 0 };
                     }
-                    if (touch.identifier === lookTouchId) {
-                        lookTouchId = null;
-                    }
+                    if (touch.identifier === lookTouchId) lookTouchId = null;
                 }
             });
 
-            // Look / View Rotation via right side drag
             window.addEventListener('touchstart', (e) => {
                 let touch = e.targetTouches[0];
                 if (touch.clientX > window.innerWidth / 2 && joyTouchId !== touch.identifier) {
@@ -775,7 +703,7 @@
                 prepTimer--;
                 if (prepTimer <= 0) {
                     phase = 'combat';
-                    document.getElementById('phase-display').innerText = '戦闘中 (制限なし)';
+                    document.getElementById('phase-display').innerText = '戦闘中';
                     document.getElementById('phase-display').style.color = '#b23a48';
                 }
                 let m = Math.floor(prepTimer / 60);
@@ -783,27 +711,18 @@
                 document.getElementById('timer-display').innerText = `${m}:${s < 10 ? '0' : ''}${s}`;
             }
 
-            // Stamina drain during sprint
             if (player.isSprinting && (joyVector.x !== 0 || joyVector.y !== 0)) {
                 player.stamina = Math.max(0, player.stamina - 2);
                 if (player.stamina <= 0) player.isSprinting = false;
             }
 
-            // Auto save state for crash recovery
             saveGameState();
         }
 
         function saveGameState() {
-            const data = {
-                player,
-                phase,
-                prepTimer,
-                allies,
-                enemies,
-                activeTrenches,
-                fortifications
-            };
-            localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+            localStorage.setItem(SAVE_KEY, JSON.stringify({
+                player, phase, prepTimer, allies, enemies, activeTrenches, fortifications
+            }));
         }
 
         function loadGameState() {
@@ -818,9 +737,10 @@
                 activeTrenches = data.activeTrenches;
                 fortifications = data.fortifications;
                 if (phase === 'combat') {
-                    document.getElementById('phase-display').innerText = '戦闘中 (制限なし)';
+                    document.getElementById('phase-display').innerText = '戦闘中';
                     document.getElementById('phase-display').style.color = '#b23a48';
                 }
+                updateTerrainGeometry();
             }
         }
 
@@ -844,22 +764,22 @@
 
         function performAction() {
             if (player.weapon === 'shovel') {
-                // Dig trench at current location
-                activeTrenches.push({ x: player.x, z: player.z, radius: 6 });
+                // シャベルで掘る（掘り下げ累積：上限なしでどんどん深くできる）
+                let existing = activeTrenches.find(t => Math.hypot(t.x - player.x, t.z - player.z) < 6);
+                if (existing) {
+                    existing.depth += 3; // 掘るたびにさらに深く
+                } else {
+                    activeTrenches.push({ x: player.x, z: player.z, radius: 8, depth: 4 });
+                }
                 updateTerrainGeometry();
             } else {
-                // Shoot weapon
                 if (player.ammo > 0) {
                     player.ammo--;
                     updateHUD();
-                    // Check hit on enemies
                     enemies.forEach((en, idx) => {
-                        let d = Math.hypot(en.x - player.x, en.z - player.z);
-                        if (d < 150) {
+                        if (Math.hypot(en.x - player.x, en.z - player.z) < 150) {
                             en.hp -= player.weapon === 'mg' ? 35 : 50;
-                            if (en.hp <= 0) {
-                                enemies.splice(idx, 1);
-                            }
+                            if (en.hp <= 0) enemies.splice(idx, 1);
                         }
                     });
                 }
@@ -867,14 +787,9 @@
         }
 
         function buildFortification() {
-            // Build sandbag or ammo box in front of player
             let bx = player.x + Math.sin(player.rotY) * 10;
             let bz = player.z + Math.cos(player.rotY) * 10;
-            fortifications.push({
-                x: bx,
-                z: bz,
-                type: 'sandbag'
-            });
+            fortifications.push({ x: bx, z: bz, type: 'sandbag' });
 
             const boxGeom = new THREE.BoxGeometry(6, 3, 3);
             const boxMat = new THREE.MeshStandardMaterial({ color: 0x556b2f });
@@ -898,13 +813,12 @@
             document.getElementById('hp-fill').style.width = `${(player.hp / player.maxHp) * 100}%`;
             document.getElementById('stamina-fill').style.width = `${(player.stamina / player.maxStamina) * 100}%`;
             document.getElementById('ammo-display').innerText = `弾薬: ${player.ammo} / ${player.reserveAmmo}`;
-            document.getElementById('weapon-name-display').innerText = player.weapon === 'rifle' ? 'ライフル' : player.weapon === 'mg' ? '機関銃' : '円匙 (シャベル)';
+            document.getElementById('weapon-name-display').innerText = player.weapon === 'rifle' ? 'ライフル' : player.weapon === 'mg' ? '機関銃' : '円匙';
             document.getElementById('count-medkit').innerText = player.medkits;
             document.getElementById('count-food').innerText = player.food;
             document.getElementById('count-water').innerText = player.water;
         }
 
-        // Tactical Map Drawing & Fog of War
         function initTacticalMap() {
             const canvas = document.getElementById('map-canvas');
             const ctx = canvas.getContext('2d');
@@ -922,25 +836,19 @@
                 let offsetX = canvas.width / 2;
                 let offsetY = canvas.height / 2;
 
-                // Draw Plains center boundary
                 ctx.strokeStyle = '#2a3d34';
                 ctx.strokeRect(offsetX - (PLAIN_SIZE/2)*scale, offsetY - (PLAIN_SIZE/2)*scale, PLAIN_SIZE*scale, PLAIN_SIZE*scale);
 
-                // Draw Player position & explored trail
                 ctx.fillStyle = '#e09f3e';
-                let pxCanvas = offsetX + player.x * scale;
-                let pzCanvas = offsetY + player.z * scale;
                 ctx.beginPath();
-                ctx.arc(pxCanvas, pzCanvas, 4, 0, Math.PI*2);
+                ctx.arc(offsetX + player.x * scale, offsetY + player.z * scale, 4, 0, Math.PI*2);
                 ctx.fill();
 
-                // Draw Allies
                 ctx.fillStyle = '#4a90e2';
                 allies.forEach(a => {
                     ctx.fillRect(offsetX + a.x * scale - 2, offsetY + a.z * scale - 2, 4, 4);
                 });
 
-                // Draw Drawn Trench Lines
                 ctx.strokeStyle = '#d97706';
                 ctx.lineWidth = 2;
                 trenches.forEach(path => {
@@ -948,22 +856,10 @@
                     path.forEach((pt, idx) => {
                         let cx = offsetX + pt.x * scale;
                         let cz = offsetY + pt.z * scale;
-                        if (idx === 0) ctx.moveTo(cx, cz);
-                        else ctx.lineTo(cx, cz);
+                        if (idx === 0) ctx.moveTo(cx, cz); else ctx.lineTo(cx, cz);
                     });
                     ctx.stroke();
                 });
-
-                if (currentPath.length > 0) {
-                    ctx.beginPath();
-                    currentPath.forEach((pt, idx) => {
-                        let cx = offsetX + pt.x * scale;
-                        let cz = offsetY + pt.z * scale;
-                        if (idx === 0) ctx.moveTo(cx, cz);
-                        else ctx.lineTo(cx, cz);
-                    });
-                    ctx.stroke();
-                }
             }
 
             drawMap();
@@ -973,18 +869,20 @@
                 currentPath = [];
                 let rect = canvas.getBoundingClientRect();
                 let scale = canvas.width / MAP_SIZE;
-                let wx = (e.clientX - rect.left - canvas.width / 2) / scale;
-                let wz = (e.clientY - rect.top - canvas.height / 2) / scale;
-                currentPath.push({ x: wx, z: wz });
+                currentPath.push({
+                    x: (e.clientX - rect.left - canvas.width / 2) / scale,
+                    z: (e.clientY - rect.top - canvas.height / 2) / scale
+                });
             };
 
             canvas.onpointermove = (e) => {
                 if (!isDrawing) return;
                 let rect = canvas.getBoundingClientRect();
                 let scale = canvas.width / MAP_SIZE;
-                let wx = (e.clientX - rect.left - canvas.width / 2) / scale;
-                let wz = (e.clientY - rect.top - canvas.height / 2) / scale;
-                currentPath.push({ x: wx, z: wz });
+                currentPath.push({
+                    x: (e.clientX - rect.left - canvas.width / 2) / scale,
+                    z: (e.clientY - rect.top - canvas.height / 2) / scale
+                });
                 drawMap();
             };
 
@@ -993,7 +891,6 @@
                 isDrawing = false;
                 if (currentPath.length > 1) {
                     trenches.push(currentPath);
-                    // Assign nearest idle ally to dig this trench
                     if (allies.length > 0) {
                         let targetAlly = allies[Math.floor(Math.random() * allies.length)];
                         targetAlly.targetTrench = currentPath[0];
@@ -1005,9 +902,7 @@
             };
         }
 
-        // NPC AI Logic & Autonomous Behavior
         function updateNPCs(delta) {
-            // Allies AI
             allies.forEach(a => {
                 if (a.state === 'digging' && a.targetTrench) {
                     let dx = a.targetTrench.x - a.x;
@@ -1017,40 +912,28 @@
                         a.x += (dx / dist) * 15 * delta;
                         a.z += (dz / dist) * 15 * delta;
                     } else {
-                        // Excavate trench segment
-                        activeTrenches.push({ x: a.x, z: a.z, radius: 5 });
+                        activeTrenches.push({ x: a.x, z: a.z, radius: 6, depth: 5 });
                         updateTerrainGeometry();
                         a.state = 'idle';
                     }
                 } else if (phase === 'combat') {
-                    // Find nearest enemy
-                    let nearestEnemy = null;
-                    let minDist = 9999;
                     enemies.forEach(en => {
                         let d = Math.hypot(en.x - a.x, en.z - a.z);
-                        if (d < minDist) {
-                            minDist = d;
-                            nearestEnemy = en;
+                        if (d < 300) {
+                            let dx = en.x - a.x;
+                            let dz = en.z - a.z;
+                            if (d > 100) {
+                                a.x += (dx / d) * 10 * delta;
+                                a.z += (dz / d) * 10 * delta;
+                            }
                         }
                     });
-
-                    if (nearestEnemy && minDist < 300) {
-                        a.state = 'fighting';
-                        let dx = nearestEnemy.x - a.x;
-                        let dz = nearestEnemy.z - a.z;
-                        if (minDist > 100) {
-                            a.x += (dx / minDist) * 10 * delta;
-                            a.z += (dz / minDist) * 10 * delta;
-                        }
-                    }
                 }
                 a.y = getTerrainHeight(a.x, a.z);
             });
 
-            // Enemies AI
             enemies.forEach(en => {
                 if (phase === 'combat') {
-                    // Advance towards player / center
                     let dx = player.x - en.x;
                     let dz = player.z - en.z;
                     let dist = Math.hypot(dx, dz);
@@ -1058,7 +941,6 @@
                         en.x += (dx / dist) * 12 * delta;
                         en.z += (dz / dist) * 12 * delta;
                     } else {
-                        // Attack player
                         if (Math.random() < 0.05) {
                             player.hp = Math.max(0, player.hp - 5);
                             updateHUD();
@@ -1069,7 +951,6 @@
             });
         }
 
-        // Main Render & Update Loop
         let lastTime = performance.now();
         function renderLoop(time) {
             requestAnimationFrame(renderLoop);
@@ -1078,16 +959,12 @@
             if (delta > 0.1) delta = 0.1;
 
             if (gameStarted) {
-                // Player Movement based on joystick
                 let speed = player.isSprinting ? 35 : (player.isCrouching ? 10 : 20);
                 if (joyVector.x !== 0 || joyVector.y !== 0) {
-                    let moveX = (-joyVector.y * Math.sin(player.rotY) + joyVector.x * Math.cos(player.rotY)) * speed * delta;
-                    let moveZ = (-joyVector.y * Math.cos(player.rotY) - joyVector.x * Math.sin(player.rotY)) * speed * delta;
-                    player.x += moveX;
-                    player.z += moveZ;
+                    player.x += (-joyVector.y * Math.sin(player.rotY) + joyVector.x * Math.cos(player.rotY)) * speed * delta;
+                    player.z += (-joyVector.y * Math.cos(player.rotY) - joyVector.x * Math.sin(player.rotY)) * speed * delta;
                 }
 
-                // Gravity & Jump
                 let groundY = getTerrainHeight(player.x, player.z);
                 if (!player.onGround) {
                     player.vy -= 15 * delta;
@@ -1101,14 +978,12 @@
                     player.y = groundY + (player.isCrouching ? 2 : 4);
                 }
 
-                // Camera update
                 camera.position.set(player.x, player.y, player.z);
                 let targetX = player.x + Math.sin(player.rotY) * Math.cos(player.rotX) * 100;
                 let targetY = player.y + Math.sin(player.rotX) * 100;
                 let targetZ = player.z + Math.cos(player.rotY) * Math.cos(player.rotX) * 100;
                 camera.lookAt(targetX, targetY, targetZ);
 
-                // Update NPCs
                 updateNPCs(delta);
             }
 
