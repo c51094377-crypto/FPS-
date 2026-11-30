@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>FRONTIER TRENCH 3D</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0b1318;
+            font-family: sans-serif;
+            color: #d8e2dc;
+        }
+        #canvas-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            pointer-events: none;
+        }
+        .interactive {
+            pointer-events: auto;
+        }
+        /* HUD & Controls */
+        #hud-top {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            font-size: 13px;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px #000;
+        }
+        .hud-panel {
+            background: rgba(15, 23, 30, 0.75);
+            border: 1px solid #3b5249;
+            padding: 8px 12px;
+            border-radius: 4px;
+        }
+        .bar-container {
+            width: 120px;
+            height: 10px;
+            background: #2a3d34;
+            border-radius: 2px;
+            margin-top: 3px;
+            overflow: hidden;
+            border: 1px solid #4a6b5d;
+        }
+        .bar-fill {
+            height: 100%;
+            width: 100%;
+            transition: width 0.1s linear;
+        }
+        #hp-fill { background: #b23a48; }
+        #stamina-fill { background: #e09f3e; }
+        
+        #crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 10px;
+            height: 10px;
+            margin: -5px 0 0 -5px;
+            border: 2px solid rgba(255, 255, 255, 0.7);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        #crosshair::after {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 2px;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        /* Virtual Joysticks & Buttons */
+        #joystick-zone {
+            position: absolute;
+            bottom: 30px;
+            left: 30px;
+            width: 130px;
+            height: 130px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+        }
+        #joystick-knob {
+            position: absolute;
+            top: 40px;
+            left: 40px;
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.3);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+            transform: translate(0px, 0px);
+        }
+
+        #action-buttons {
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            display: grid;
+            grid-template-columns: repeat(3, 60px);
+            grid-gap: 12px;
+        }
+        .act-btn {
+            width: 60px;
+            height: 60px;
+            background: rgba(30, 45, 55, 0.8);
+            border: 2px solid #5a7d6d;
+            border-radius: 50%;
+            color: #fff;
+            font-size: 11px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        .act-btn:active {
+            background: rgba(70, 105, 90, 0.9);
+            transform: scale(0.95);
+        }
+
+        #top-right-controls {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            display: flex;
+            gap: 10px;
+        }
+        .top-btn {
+            padding: 8px 12px;
+            background: rgba(30, 45, 55, 0.8);
+            border: 1px solid #5a7d6d;
+            border-radius: 4px;
+            color: #fff;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        #weapon-selector {
+            position: absolute;
+            bottom: 180px;
+            right: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .wep-btn {
+            padding: 8px 14px;
+            background: rgba(20, 30, 38, 0.8);
+            border: 1px solid #4a6b5d;
+            color: #b0c4bc;
+            font-size: 11px;
+            border-radius: 4px;
+            text-align: right;
+        }
+        .wep-btn.active {
+            border-color: #e09f3e;
+            color: #fff;
+            background: rgba(60, 80, 70, 0.9);
+        }
+
+        /* Tactical Map Modal */
+        #modal-map {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90%;
+            max-width: 600px;
+            height: 80%;
+            background: rgba(11, 19, 24, 0.95);
+            border: 2px solid #4a6b5d;
+            border-radius: 8px;
+            display: none;
+            flex-direction: column;
+            padding: 15px;
+            z-index: 10;
+        }
+        #map-canvas {
+            width: 100%;
+            flex-grow: 1;
+            background: #080e12;
+            border: 1px solid #2a3d34;
+            cursor: crosshair;
+            touch-action: none;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        .close-btn {
+            background: #b23a48;
+            border: none;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+
+        /* Start / Menu Overlays */
+        #screen-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(8, 14, 18, 0.92);
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            text-align: center;
+        }
+        h1 {
+            font-size: 24px;
+            color: #e09f3e;
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+        }
+        p {
+            font-size: 13px;
+            color: #9ab0a4;
+            max-width: 450px;
+            line-height: 1.6;
+            margin-bottom: 25px;
+        }
+        .primary-btn {
+            padding: 14px 28px;
+            background: #3b5249;
+            border: 2px solid #5a7d6d;
+            color: white;
+            font-size: 15px;
+            font-weight: bold;
+            border-radius: 6px;
+            margin: 8px;
+            cursor: pointer;
+        }
+        .primary-btn:active {
+            background: #4a6b5d;
+        }
+
+        #inventory-panel {
+            position: absolute;
+            top: 80px;
+            left: 10px;
+            display: flex;
+            gap: 10px;
+        }
+        .inv-item-btn {
+            background: rgba(20,30,38,0.8);
+            border: 1px solid #4a6b5d;
+            padding: 6px 10px;
+            border-radius: 4px;
+            font-size: 11px;
+            color: #fff;
+        }
+    </style>
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+    <div id="canvas-container"></div>
+
+    <div id="ui-layer">
+        <div id="hud-top">
+            <div class="hud-panel">
+                <div>体力 (HP)</div>
+                <div class="bar-container"><div id="hp-fill" class="bar-fill"></div></div>
+                <div style="margin-top: 6px;">スタミナ</div>
+                <div class="bar-container"><div id="stamina-fill" class="bar-fill"></div></div>
+            </div>
+            <div class="hud-panel" style="text-align: center;">
+                <div id="phase-display" style="font-size: 12px; color: #e09f3e;">準備フェーズ</div>
+                <div id="timer-display" style="font-size: 20px; font-weight: bold; margin-top: 2px;">10:00</div>
+            </div>
+            <div class="hud-panel" style="text-align: right;">
+                <div id="ammo-display">弾薬: 30 / 120</div>
+                <div id="weapon-name-display" style="font-size: 11px; color: #9ab0a4; margin-top: 4px;">ライフル</div>
+            </div>
+        </div>
+
+        <div id="inventory-panel">
+            <button class="inv-item-btn interactive" id="use-medkit-btn">医療キット (残り: <span id="count-medkit">3</span>)</button>
+            <button class="inv-item-btn interactive" id="use-food-btn">食料 (残り: <span id="count-food">3</span>)</button>
+            <button class="inv-item-btn interactive" id="use-water-btn">水 (残り: <span id="count-water">3</span>)</button>
+        </div>
+
+        <div id="top-right-controls">
+            <button class="top-btn interactive" id="map-btn">戦術地図</button>
+            <button class="top-btn interactive" id="build-btn">陣地建築</button>
+        </div>
+
+        <div id="crosshair"></div>
+
+        <div id="weapon-selector" class="interactive">
+            <button class="wep-btn active" data-wep="rifle">ライフル</button>
+            <button class="wep-btn" data-wep="mg">機関銃</button>
+            <button class="wep-btn" data-wep="shovel">円匙 (シャベル)</button>
+        </div>
+
+        <div id="joystick-zone" class="interactive">
+            <div id="joystick-knob"></div>
+        </div>
+
+        <div id="action-buttons">
+            <button class="act-btn interactive" id="btn-crouch">しゃがみ</button>
+            <button class="act-btn interactive" id="btn-jump">跳躍</button>
+            <button class="act-btn interactive" id="btn-sprint">疾走</button>
+            <button class="act-btn interactive" id="btn-reload">装填</button>
+            <button class="act-btn interactive" id="btn-fire">射撃/掘削</button>
+            <button class="act-btn interactive" id="btn-night">夜間切替</button>
+        </div>
+    </div>
+
+    <!-- Tactical Map Modal -->
+    <div id="modal-map" class="interactive">
+        <div class="modal-header">
+            <span>戦術マップ (フォグ・オブ・ウォー / 塹壕線描画)</span>
+            <button class="close-btn" id="close-map-btn">閉じる</button>
+        </div>
+        <p style="font-size: 11px; color: #9ab0a4; margin-bottom: 8px;">画面をドラッグして味方NPCへ向けて塹壕の線を引いてください。NPCが自動で掘削に向かいます。</p>
+        <canvas id="map-canvas"></canvas>
+    </div>
+
+    <!-- Start / Resume Screen Overlay -->
+    <div id="screen-overlay">
+        <h1>FRONTIER TRENCH 3D</h1>
+        <p>4000m x 4000mの戦場。中央2000mは起伏のある平野、外周は深い森林。味方25人と協力して敵26人を迎撃せよ。準備フェーズの10分間に戦術地図で線を引いて塹壕を掘らせ、陣地を築け。</p>
+        <div>
+            <button class="primary-btn" id="start-btn">戦闘開始 (新規作戦)</button>
+            <button class="primary-btn" id="resume-btn" style="display:none; background:#2a483b;">前回の作戦から再開</button>
+        </div>
+    </div>
+
+    <script>
+        // Game Constants & Variables
+        const MAP_SIZE = 4000;
+        const PLAIN_SIZE = 2000;
+        let gameStarted = false;
+        let isNight = false;
+        let phase = 'prep'; // prep, combat
+        let prepTimer = 600; // 10 minutes in seconds
+
+        let player = {
+            x: -1800,
+            z: 1800,
+            y: 0,
+            rotY: 0,
+            rotX: 0,
+            hp: 100,
+            maxHp: 100,
+            stamina: 100,
+            maxStamina: 100,
+            ammo: 30,
+            reserveAmmo: 120,
+            medkits: 3,
+            food: 3,
+            water: 3,
+            weapon: 'rifle', // rifle, mg, shovel
+            isSprinting: false,
+            isCrouching: false,
+            vy: 0,
+            onGround: true
+        };
+
+        // Inventories & Entities
+        let allies = [];
+        let enemies = [];
+        let flags = [];
+        let trenches = []; // Array of path points drawn for trenching
+        let activeTrenches = []; // Actual excavated trench segments
+        let fortifications = []; // Sandbags, HMG nests, HQs, Bunkers, Ammo boxes
+        let exploredMap = []; // Grid for Fog of War
+
+        // Three.js Globals
+        let scene, camera, renderer;
+        let terrainMesh;
+        let terrainGeom;
+        let unitGroup;
+
+        // Input & Touch States
+        let joyTouchId = null;
+        let joyOrigin = { x: 0, y: 0 };
+        let joyVector = { x: 0, y: 0 };
+        let lookTouchId = null;
+        let lastTouchPos = { x: 0, y: 0 };
+
+        // Save / Resume State key
+        const SAVE_KEY = 'frontier_trench_save_v1';
+
+        function init() {
+            initThree();
+            setupUI();
+            checkSavedGame();
+        }
+
+        function checkSavedGame() {
+            const saved = localStorage.getItem(SAVE_KEY);
+            if (saved) {
+                document.getElementById('resume-btn').style.display = 'inline-block';
+            }
+        }
+
+        // Heightmap function for 4000x4000 terrain
+        function getTerrainHeight(x, z) {
+            let distFromCenter = Math.sqrt(x*x + z*z);
+            let baseH = 0;
+            // Plain area: center 2000x2000 (-1000 to 1000)
+            if (Math.abs(x) < PLAIN_SIZE/2 && Math.abs(z) < PLAIN_SIZE/2) {
+                baseH = Math.sin(x * 0.005) * Math.cos(z * 0.005) * 8 + Math.sin(x * 0.02) * 2;
+                // Add minor bumps and craters
+                baseH += Math.sin(x * 0.05 + z * 0.05) * 1.5;
+            } else {
+                // Forest / outer area
+                baseH = Math.sin(x * 0.003) * Math.cos(z * 0.003) * 15 + 5;
+            }
+
+            // Check if player or NPCs dug trenches here
+            for (let t of activeTrenches) {
+                let d = Math.hypot(t.x - x, t.z - z);
+                if (d < t.radius) {
+                    baseH -= (t.radius - d) * 0.4; // Depression for trench
+                }
+            }
+
+            return baseH;
+        }
+
+        function initThree() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0b1318);
+            scene.fog = new THREE.FogExp2(0x0b1318, 0.0008);
+
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.5, 5000);
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            container.appendChild(renderer.domElement);
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0x405060, 0.6);
+            scene.add(ambientLight);
+
+            const sunLight = new THREE.DirectionalLight(0xffeedd, 0.8);
+            sunLight.position.set(1000, 2000, 1000);
+            sunLight.castShadow = true;
+            scene.add(sunLight);
+
+            // Create Terrain Geometry (Resolution 128x128 for 4000x4000)
+            terrainGeom = new THREE.PlaneGeometry(MAP_SIZE, MAP_SIZE, 128, 128);
+            terrainGeom.rotateX(-Math.PI / 2);
+            const posAttr = terrainGeom.attributes.position;
+            for (let i = 0; i < posAttr.count; i++) {
+                let px = posAttr.getX(i);
+                let pz = posAttr.getZ(i);
+                posAttr.setY(i, getTerrainHeight(px, pz));
+            }
+            terrainGeom.computeVertexNormals();
+
+            const terrainMat = new THREE.MeshStandardMaterial({
+                color: 0x314438,
+                roughness: 0.9,
+                metalness: 0.1,
+                flatShading: true
+            });
+            terrainMesh = new THREE.Mesh(terrainGeom, terrainMat);
+            terrainMesh.receiveShadow = true;
+            scene.add(terrainMesh);
+
+            // Add Trees in Forest Area (> 1000m from center)
+            createForests();
+
+            // Flags (5 locations: center + 4 randomized >= 1000m from center)
+            setupFlags();
+
+            unitGroup = new THREE.Group();
+            scene.add(unitGroup);
+
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function createForests() {
+            const treeGeom = new THREE.ConeGeometry(8, 30, 5);
+            const trunkGeom = new THREE.CylinderGeometry(2, 3, 10, 5);
+            const treeMat = new THREE.MeshStandardMaterial({ color: 0x1c2b22, roughness: 0.9 });
+            const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3d2817, roughness: 0.9 });
+
+            for (let i = 0; i < 400; i++) {
+                let rx = (Math.random() - 0.5) * (MAP_SIZE - 200);
+                let rz = (Math.random() - 0.5) * (MAP_SIZE - 200);
+                // Keep center plain relatively open
+                if (Math.abs(rx) < 1200 && Math.abs(rz) < 1200) continue;
+
+                let ry = getTerrainHeight(rx, rz);
+                const group = new THREE.Group();
+                const trunk = new THREE.Mesh(trunkMat, trunkMat);
+                trunk.position.y = ry + 5;
+                const foliage = new THREE.Mesh(treeGeom, treeMat);
+                foliage.position.y = ry + 20;
+
+                group.add(trunk);
+                group.add(foliage);
+                group.position.set(rx, 0, rz);
+                scene.add(group);
+            }
+        }
+
+        function setupFlags() {
+            // Center flag + 4 distant flags
+            let flagPositions = [
+                { x: 0, z: 0 },
+                { x: 1200, z: 1200 },
+                { x: -1200, z: 1200 },
+                { x: 1200, z: -1200 },
+                { x: -1200, z: -1200 }
+            ];
+
+            const poleGeom = new THREE.CylinderGeometry(0.5, 0.5, 20, 6);
+            const flagMat = new THREE.MeshBasicMaterial({ color: 0xcccccc });
+
+            flagPositions.forEach((pos, idx) => {
+                let ry = getTerrainHeight(pos.x, pos.z);
+                const pole = new THREE.Mesh(poleGeom, flagMat);
+                pole.position.set(pos.x, ry + 10, pos.z);
+                scene.add(pole);
+
+                flags.push({
+                    x: pos.x,
+                    z: pos.z,
+                    owner: 'neutral', // neutral, player, enemy
+                    mesh: pole
+                });
+            });
+        }
+
+        function spawnUnits() {
+            allies = [];
+            enemies = [];
+
+            // Player team start in forest (e.g. -1800, 1800)
+            player.x = -1800;
+            player.z = 1800;
+            player.y = getTerrainHeight(player.x, player.z);
+
+            // 25 Allies
+            for (let i = 0; i < 25; i++) {
+                let ax = player.x + (Math.random() - 0.5) * 80;
+                let az = player.z + (Math.random() - 0.5) * 80;
+                allies.push({
+                    x: ax,
+                    z: az,
+                    y: getTerrainHeight(ax, az),
+                    hp: 100,
+                    role: i < 5 ? 'mg' : 'rifle',
+                    state: 'idle', // idle, digging, fighting, moving
+                    targetTrench: null,
+                    rotY: 0
+                });
+            }
+
+            // 26 Enemies (Start opposite corner: 1800, -1800)
+            let enemyStartX = 1800;
+            let enemyStartZ = -1800;
+            for (let i = 0; i < 26; i++) {
+                let ex = enemyStartX + (Math.random() - 0.5) * 100;
+                let ez = enemyStartZ + (Math.random() - 0.5) * 100;
+                enemies.push({
+                    x: ex,
+                    z: ez,
+                    y: getTerrainHeight(ex, ez),
+                    hp: 100,
+                    state: 'advance',
+                    rotY: 0,
+                    shootCooldown: 0
+                });
+            }
+        }
+
+        // Setup Controls & UI Handlers
+        function setupUI() {
+            document.getElementById('start-btn').addEventListener('click', () => {
+                startGame(false);
+            });
+            document.getElementById('resume-btn').addEventListener('click', () => {
+                startGame(true);
+            });
+
+            // Weapon Selector
+            document.querySelectorAll('.wep-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    document.querySelectorAll('.wep-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    player.weapon = btn.getAttribute('data-wep');
+                    updateHUD();
+                });
+            });
+
+            // Action Buttons
+            document.getElementById('btn-crouch').addEventListener('click', () => {
+                player.isCrouching = !player.isCrouching;
+                document.getElementById('btn-crouch').style.background = player.isCrouching ? '#4a6b5d' : '';
+            });
+            document.getElementById('btn-jump').addEventListener('click', () => {
+                if (player.onGround && !player.isCrouching) {
+                    player.vy = 6;
+                    player.onGround = false;
+                }
+            });
+            document.getElementById('btn-sprint').addEventListener('click', () => {
+                player.isSprinting = !player.isSprinting;
+                document.getElementById('btn-sprint').style.background = player.isSprinting ? '#4a6b5d' : '';
+            });
+            document.getElementById('btn-reload').addEventListener('click', () => {
+                reloadWeapon();
+            });
+            document.getElementById('btn-fire').addEventListener('click', () => {
+                performAction();
+            });
+            document.getElementById('btn-night').addEventListener('click', () => {
+                toggleNightVision();
+            });
+
+            // Inventory Buttons
+            document.getElementById('use-medkit-btn').addEventListener('click', () => {
+                if (player.medkits > 0 && player.hp < player.maxHp) {
+                    player.medkits--;
+                    player.hp = Math.min(player.maxHp, player.hp + 50);
+                    updateHUD();
+                }
+            });
+            document.getElementById('use-food-btn').addEventListener('click', () => {
+                if (player.food > 0 && player.stamina < player.maxStamina) {
+                    player.food--;
+                    player.stamina = Math.min(player.maxStamina, player.stamina + 40);
+                    updateHUD();
+                }
+            });
+            document.getElementById('use-water-btn').addEventListener('click', () => {
+                if (player.water > 0 && player.stamina < player.maxStamina) {
+                    player.water--;
+                    player.stamina = Math.min(player.maxStamina, player.stamina + 40);
+                    updateHUD();
+                }
+            });
+
+            // Map Modal
+            document.getElementById('map-btn').addEventListener('click', () => {
+                document.getElementById('modal-map').style.display = 'flex';
+                initTacticalMap();
+            });
+            document.getElementById('close-map-btn').addEventListener('click', () => {
+                document.getElementById('modal-map').style.display = 'none';
+            });
+            document.getElementById('build-btn').addEventListener('click', () => {
+                buildFortification();
+            });
+
+            // Joystick Touch Handling
+            const joyZone = document.getElementById('joystick-zone');
+            const joyKnob = document.getElementById('joystick-knob');
+
+            joyZone.addEventListener('touchstart', (e) => {
+                let touch = e.targetTouches[0];
+                joyTouchId = touch.identifier;
+                let rect = joyZone.getBoundingClientRect();
+                joyOrigin = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+            });
+
+            window.addEventListener('touchmove', (e) => {
+                for (let i = 0; i < e.targetTouches.length; i++) {
+                    let touch = e.targetTouches[i];
+                    if (touch.identifier === joyTouchId) {
+                        let dx = touch.clientX - joyOrigin.x;
+                        let dy = touch.clientY - joyOrigin.y;
+                        let dist = Math.hypot(dx, dy);
+                        let maxDist = 40;
+                        if (dist > maxDist) {
+                            dx = (dx / dist) * maxDist;
+                            dy = (dy / dist) * maxDist;
+                        }
+                        joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+                        joyVector = { x: dx / maxDist, y: dy / maxDist };
+                    }
+                    if (touch.identifier === lookTouchId) {
+                        let sens = 0.005;
+                        let dX = touch.clientX - lastTouchPos.x;
+                        let dY = touch.clientY - lastTouchPos.y;
+                        player.rotY -= dX * sens;
+                        player.rotX = Math.max(-Math.PI/2.2, Math.min(Math.PI/2.2, player.rotX - dY * sens));
+                        lastTouchPos = { x: touch.clientX, y: touch.clientY };
+                    }
+                }
+            });
+
+            window.addEventListener('touchend', (e) => {
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    let touch = e.changedTouches[i];
+                    if (touch.identifier === joyTouchId) {
+                        joyTouchId = null;
+                        joyKnob.style.transform = `translate(0px, 0px)`;
+                        joyVector = { x: 0, y: 0 };
+                    }
+                    if (touch.identifier === lookTouchId) {
+                        lookTouchId = null;
+                    }
+                }
+            });
+
+            // Look / View Rotation via right side drag
+            window.addEventListener('touchstart', (e) => {
+                let touch = e.targetTouches[0];
+                if (touch.clientX > window.innerWidth / 2 && joyTouchId !== touch.identifier) {
+                    lookTouchId = touch.identifier;
+                    lastTouchPos = { x: touch.clientX, y: touch.clientY };
+                }
+            });
+        }
+
+        function startGame(resume) {
+            document.getElementById('screen-overlay').style.display = 'none';
+            if (resume) {
+                loadGameState();
+            } else {
+                spawnUnits();
+                prepTimer = 600;
+                phase = 'prep';
+            }
+            gameStarted = true;
+            setInterval(gameLoopInterval, 1000);
+            requestAnimationFrame(renderLoop);
+        }
+
+        function gameLoopInterval() {
+            if (!gameStarted) return;
+            if (phase === 'prep') {
+                prepTimer--;
+                if (prepTimer <= 0) {
+                    phase = 'combat';
+                    document.getElementById('phase-display').innerText = '戦闘中 (制限なし)';
+                    document.getElementById('phase-display').style.color = '#b23a48';
+                }
+                let m = Math.floor(prepTimer / 60);
+                let s = prepTimer % 60;
+                document.getElementById('timer-display').innerText = `${m}:${s < 10 ? '0' : ''}${s}`;
+            }
+
+            // Stamina drain during sprint
+            if (player.isSprinting && (joyVector.x !== 0 || joyVector.y !== 0)) {
+                player.stamina = Math.max(0, player.stamina - 2);
+                if (player.stamina <= 0) player.isSprinting = false;
+            }
+
+            // Auto save state for crash recovery
+            saveGameState();
+        }
+
+        function saveGameState() {
+            const data = {
+                player,
+                phase,
+                prepTimer,
+                allies,
+                enemies,
+                activeTrenches,
+                fortifications
+            };
+            localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+        }
+
+        function loadGameState() {
+            const saved = localStorage.getItem(SAVE_KEY);
+            if (saved) {
+                const data = JSON.parse(saved);
+                player = data.player;
+                phase = data.phase;
+                prepTimer = data.prepTimer;
+                allies = data.allies;
+                enemies = data.enemies;
+                activeTrenches = data.activeTrenches;
+                fortifications = data.fortifications;
+                if (phase === 'combat') {
+                    document.getElementById('phase-display').innerText = '戦闘中 (制限なし)';
+                    document.getElementById('phase-display').style.color = '#b23a48';
+                }
+            }
+        }
+
+        function toggleNightVision() {
+            isNight = !isNight;
+            scene.background.setHex(isNight ? 0x020508 : 0x0b1318);
+            scene.fog.color.setHex(isNight ? 0x020508 : 0x0b1318);
+        }
+
+        function reloadWeapon() {
+            let needed = 30 - player.ammo;
+            if (player.reserveAmmo >= needed) {
+                player.reserveAmmo -= needed;
+                player.ammo = 30;
+            } else {
+                player.ammo += player.reserveAmmo;
+                player.reserveAmmo = 0;
+            }
+            updateHUD();
+        }
+
+        function performAction() {
+            if (player.weapon === 'shovel') {
+                // Dig trench at current location
+                activeTrenches.push({ x: player.x, z: player.z, radius: 6 });
+                updateTerrainGeometry();
+            } else {
+                // Shoot weapon
+                if (player.ammo > 0) {
+                    player.ammo--;
+                    updateHUD();
+                    // Check hit on enemies
+                    enemies.forEach((en, idx) => {
+                        let d = Math.hypot(en.x - player.x, en.z - player.z);
+                        if (d < 150) {
+                            en.hp -= player.weapon === 'mg' ? 35 : 50;
+                            if (en.hp <= 0) {
+                                enemies.splice(idx, 1);
+                            }
+                        }
+                    });
+                }
+            }
+        }
+
+        function buildFortification() {
+            // Build sandbag or ammo box in front of player
+            let bx = player.x + Math.sin(player.rotY) * 10;
+            let bz = player.z + Math.cos(player.rotY) * 10;
+            fortifications.push({
+                x: bx,
+                z: bz,
+                type: 'sandbag'
+            });
+
+            const boxGeom = new THREE.BoxGeometry(6, 3, 3);
+            const boxMat = new THREE.MeshStandardMaterial({ color: 0x556b2f });
+            const mesh = new THREE.Mesh(boxGeom, boxMat);
+            mesh.position.set(bx, getTerrainHeight(bx, bz) + 1.5, bz);
+            scene.add(mesh);
+        }
+
+        function updateTerrainGeometry() {
+            const posAttr = terrainGeom.attributes.position;
+            for (let i = 0; i < posAttr.count; i++) {
+                let px = posAttr.getX(i);
+                let pz = posAttr.getZ(i);
+                posAttr.setY(i, getTerrainHeight(px, pz));
+            }
+            terrainGeom.computeVertexNormals();
+            terrainGeom.attributes.position.needsUpdate = true;
+        }
+
+        function updateHUD() {
+            document.getElementById('hp-fill').style.width = `${(player.hp / player.maxHp) * 100}%`;
+            document.getElementById('stamina-fill').style.width = `${(player.stamina / player.maxStamina) * 100}%`;
+            document.getElementById('ammo-display').innerText = `弾薬: ${player.ammo} / ${player.reserveAmmo}`;
+            document.getElementById('weapon-name-display').innerText = player.weapon === 'rifle' ? 'ライフル' : player.weapon === 'mg' ? '機関銃' : '円匙 (シャベル)';
+            document.getElementById('count-medkit').innerText = player.medkits;
+            document.getElementById('count-food').innerText = player.food;
+            document.getElementById('count-water').innerText = player.water;
+        }
+
+        // Tactical Map Drawing & Fog of War
+        function initTacticalMap() {
+            const canvas = document.getElementById('map-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.clientWidth;
+            canvas.height = canvas.clientHeight;
+
+            let isDrawing = false;
+            let currentPath = [];
+
+            function drawMap() {
+                ctx.fillStyle = '#080e12';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                let scale = canvas.width / MAP_SIZE;
+                let offsetX = canvas.width / 2;
+                let offsetY = canvas.height / 2;
+
+                // Draw Plains center boundary
+                ctx.strokeStyle = '#2a3d34';
+                ctx.strokeRect(offsetX - (PLAIN_SIZE/2)*scale, offsetY - (PLAIN_SIZE/2)*scale, PLAIN_SIZE*scale, PLAIN_SIZE*scale);
+
+                // Draw Player position & explored trail
+                ctx.fillStyle = '#e09f3e';
+                let pxCanvas = offsetX + player.x * scale;
+                let pzCanvas = offsetY + player.z * scale;
+                ctx.beginPath();
+                ctx.arc(pxCanvas, pzCanvas, 4, 0, Math.PI*2);
+                ctx.fill();
+
+                // Draw Allies
+                ctx.fillStyle = '#4a90e2';
+                allies.forEach(a => {
+                    ctx.fillRect(offsetX + a.x * scale - 2, offsetY + a.z * scale - 2, 4, 4);
+                });
+
+                // Draw Drawn Trench Lines
+                ctx.strokeStyle = '#d97706';
+                ctx.lineWidth = 2;
+                trenches.forEach(path => {
+                    ctx.beginPath();
+                    path.forEach((pt, idx) => {
+                        let cx = offsetX + pt.x * scale;
+                        let cz = offsetY + pt.z * scale;
+                        if (idx === 0) ctx.moveTo(cx, cz);
+                        else ctx.lineTo(cx, cz);
+                    });
+                    ctx.stroke();
+                });
+
+                if (currentPath.length > 0) {
+                    ctx.beginPath();
+                    currentPath.forEach((pt, idx) => {
+                        let cx = offsetX + pt.x * scale;
+                        let cz = offsetY + pt.z * scale;
+                        if (idx === 0) ctx.moveTo(cx, cz);
+                        else ctx.lineTo(cx, cz);
+                    });
+                    ctx.stroke();
+                }
+            }
+
+            drawMap();
+
+            canvas.onpointerdown = (e) => {
+                isDrawing = true;
+                currentPath = [];
+                let rect = canvas.getBoundingClientRect();
+                let scale = canvas.width / MAP_SIZE;
+                let wx = (e.clientX - rect.left - canvas.width / 2) / scale;
+                let wz = (e.clientY - rect.top - canvas.height / 2) / scale;
+                currentPath.push({ x: wx, z: wz });
+            };
+
+            canvas.onpointermove = (e) => {
+                if (!isDrawing) return;
+                let rect = canvas.getBoundingClientRect();
+                let scale = canvas.width / MAP_SIZE;
+                let wx = (e.clientX - rect.left - canvas.width / 2) / scale;
+                let wz = (e.clientY - rect.top - canvas.height / 2) / scale;
+                currentPath.push({ x: wx, z: wz });
+                drawMap();
+            };
+
+            canvas.onpointerup = () => {
+                if (!isDrawing) return;
+                isDrawing = false;
+                if (currentPath.length > 1) {
+                    trenches.push(currentPath);
+                    // Assign nearest idle ally to dig this trench
+                    if (allies.length > 0) {
+                        let targetAlly = allies[Math.floor(Math.random() * allies.length)];
+                        targetAlly.targetTrench = currentPath[0];
+                        targetAlly.state = 'digging';
+                    }
+                }
+                currentPath = [];
+                drawMap();
+            };
+        }
+
+        // NPC AI Logic & Autonomous Behavior
+        function updateNPCs(delta) {
+            // Allies AI
+            allies.forEach(a => {
+                if (a.state === 'digging' && a.targetTrench) {
+                    let dx = a.targetTrench.x - a.x;
+                    let dz = a.targetTrench.z - a.z;
+                    let dist = Math.hypot(dx, dz);
+                    if (dist > 5) {
+                        a.x += (dx / dist) * 15 * delta;
+                        a.z += (dz / dist) * 15 * delta;
+                    } else {
+                        // Excavate trench segment
+                        activeTrenches.push({ x: a.x, z: a.z, radius: 5 });
+                        updateTerrainGeometry();
+                        a.state = 'idle';
+                    }
+                } else if (phase === 'combat') {
+                    // Find nearest enemy
+                    let nearestEnemy = null;
+                    let minDist = 9999;
+                    enemies.forEach(en => {
+                        let d = Math.hypot(en.x - a.x, en.z - a.z);
+                        if (d < minDist) {
+                            minDist = d;
+                            nearestEnemy = en;
+                        }
+                    });
+
+                    if (nearestEnemy && minDist < 300) {
+                        a.state = 'fighting';
+                        let dx = nearestEnemy.x - a.x;
+                        let dz = nearestEnemy.z - a.z;
+                        if (minDist > 100) {
+                            a.x += (dx / minDist) * 10 * delta;
+                            a.z += (dz / minDist) * 10 * delta;
+                        }
+                    }
+                }
+                a.y = getTerrainHeight(a.x, a.z);
+            });
+
+            // Enemies AI
+            enemies.forEach(en => {
+                if (phase === 'combat') {
+                    // Advance towards player / center
+                    let dx = player.x - en.x;
+                    let dz = player.z - en.z;
+                    let dist = Math.hypot(dx, dz);
+                    if (dist > 40) {
+                        en.x += (dx / dist) * 12 * delta;
+                        en.z += (dz / dist) * 12 * delta;
+                    } else {
+                        // Attack player
+                        if (Math.random() < 0.05) {
+                            player.hp = Math.max(0, player.hp - 5);
+                            updateHUD();
+                        }
+                    }
+                }
+                en.y = getTerrainHeight(en.x, en.z);
+            });
+        }
+
+        // Main Render & Update Loop
+        let lastTime = performance.now();
+        function renderLoop(time) {
+            requestAnimationFrame(renderLoop);
+            let delta = (time - lastTime) / 1000;
+            lastTime = time;
+            if (delta > 0.1) delta = 0.1;
+
+            if (gameStarted) {
+                // Player Movement based on joystick
+                let speed = player.isSprinting ? 35 : (player.isCrouching ? 10 : 20);
+                if (joyVector.x !== 0 || joyVector.y !== 0) {
+                    let moveX = (-joyVector.y * Math.sin(player.rotY) + joyVector.x * Math.cos(player.rotY)) * speed * delta;
+                    let moveZ = (-joyVector.y * Math.cos(player.rotY) - joyVector.x * Math.sin(player.rotY)) * speed * delta;
+                    player.x += moveX;
+                    player.z += moveZ;
+                }
+
+                // Gravity & Jump
+                let groundY = getTerrainHeight(player.x, player.z);
+                if (!player.onGround) {
+                    player.vy -= 15 * delta;
+                    player.y += player.vy * delta;
+                    if (player.y <= groundY) {
+                        player.y = groundY;
+                        player.onGround = true;
+                        player.vy = 0;
+                    }
+                } else {
+                    player.y = groundY + (player.isCrouching ? 2 : 4);
+                }
+
+                // Camera update
+                camera.position.set(player.x, player.y, player.z);
+                let targetX = player.x + Math.sin(player.rotY) * Math.cos(player.rotX) * 100;
+                let targetY = player.y + Math.sin(player.rotX) * 100;
+                let targetZ = player.z + Math.cos(player.rotY) * Math.cos(player.rotX) * 100;
+                camera.lookAt(targetX, targetY, targetZ);
+
+                // Update NPCs
+                updateNPCs(delta);
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
