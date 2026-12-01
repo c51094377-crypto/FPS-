@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>3D 広大フィールド探索（平野・森・山岳）</title>
+  <title>3D 広大フィールド探索＆掘削（平野・森・山岳）</title>
   <style>
     * {
       box-sizing: border-box;
@@ -43,7 +43,7 @@
     #status-panel {
       top: 16px;
       left: 16px;
-      min-width: 210px;
+      min-width: 220px;
     }
     #zone-badge {
       display: inline-block;
@@ -114,7 +114,7 @@
       z-index: 20;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
     .action-btn {
       width: 72px;
@@ -130,11 +130,21 @@
       justify-content: center;
       cursor: pointer;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      transition: transform 0.06s ease, background 0.1s ease;
     }
     .action-btn:active, .action-btn.active {
       background: rgba(56, 189, 248, 0.85);
       color: #0f172a;
       border-color: #fff;
+      transform: scale(0.94);
+    }
+    #btn-dig {
+      background: rgba(120, 53, 15, 0.78);
+      border-color: rgba(251, 191, 36, 0.65);
+    }
+    #btn-dig:active {
+      background: rgba(245, 158, 11, 0.92);
+      color: #0f172a;
     }
 
     /* 操作ガイド */
@@ -157,7 +167,7 @@
       #minimap { width: 104px; height: 104px; }
       #joystick-zone { width: 112px; height: 112px; bottom: 20px; left: 20px; }
       #joystick-knob { width: 46px; height: 46px; }
-      .action-btn { width: 62px; height: 62px; font-size: 12px; }
+      .action-btn { width: 60px; height: 60px; font-size: 12px; }
       #help-tip { display: none; }
     }
   </style>
@@ -169,7 +179,7 @@
   <div id="status-panel" class="hud-panel">
     <div id="zone-badge">平野・丘陵エリア</div>
     <div class="stat-row" id="coord-text">X: 0 / Z: 0</div>
-    <div class="stat-row" id="alt-text">標高: 0 m</div>
+    <div class="stat-row" id="alt-text">標高 (Y): 0.0 m</div>
     <div class="stat-row" id="dist-text">中心からの距離: 0 m</div>
   </div>
 
@@ -184,13 +194,14 @@
     <div id="joystick-knob"></div>
   </div>
 
-  <!-- 右下：ダッシュ・ジャンプ -->
+  <!-- 右下：掘削・ダッシュ・ジャンプ -->
   <div id="action-buttons">
+    <button id="btn-dig" class="action-btn">掘削</button>
     <button id="btn-dash" class="action-btn">ダッシュ</button>
     <button id="btn-jump" class="action-btn">ジャンプ</button>
   </div>
 
-  <div id="help-tip">画面ドラッグで視点回転 ／ 左スティック or WASDで移動</div>
+  <div id="help-tip">画面ドラッグで視点回転 ／ 左スティック or WASDで移動 ／ Eキー or 掘削ボタンで穴掘り</div>
 
   <!-- Three.js CDN -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -198,9 +209,11 @@
     // ==========================================
     // 1. マップ設定（平野4000x4000 → 森+2500 → 山岳）
     // ==========================================
-    const PLAINS_RADIUS = 2000;   // 中心から半径2000（直径4000x4000）が平野・丘陵地
-    const FOREST_RADIUS = 4500;   // 平野を抜けてさらに2500（半径2000〜4500）が森
-    const WORLD_MAX_RADIUS = 6200;// それ以上（半径4500〜6200）が険しい山岳地帯
+    const PLAINS_RADIUS = 2000;    // 中心から半径2000（直径4000x4000）が平野・丘陵地
+    const FOREST_RADIUS = 4500;    // 平野を抜けてさらに2500（半径2000〜4500）が森
+    const WORLD_MAX_RADIUS = 6200; // それ以上（半径4500〜6200）が険しい山岳地帯
+    const MIN_DIG_Y = -10.0;       // 掘削できる最小Y座標（下限）
+    const DIG_STEP = 0.5;          // 1回の掘削で下がる深さ
 
     // 決定論的な擬似ノイズ関数（丘や山の起伏を生成）
     function hash2D(x, z) {
@@ -236,8 +249,8 @@
       return value;
     }
 
-    // 任意の (x, z) 座標における地面の高さ（標高）を計算
-    function getTerrainHeight(x, z) {
+    // 自然地形のベース高さを計算
+    function getBaseTerrainHeight(x, z) {
       const dist = Math.hypot(x, z);
 
       // スタート地点付近（半径80m以内）は歩きやすいように平坦に近づける
@@ -290,61 +303,65 @@
     scene.add(dirLight);
 
     // ==========================================
-    // 3. 広大な3D地形メッシュの生成（12400 x 12400）
+    // 3. 広大な3D地形メッシュの生成（掘削による動的変形に対応）
     // ==========================================
     const TERRAIN_SIZE = WORLD_MAX_RADIUS * 2;
-    const SEGMENTS = 280; // 処理負荷と地形滑らかさのバランス
+    const SEGMENTS = 620; // 1グリッド約20m間隔（掘削時の凹みが視認しやすい解像度）
+    const GRID_STEP = TERRAIN_SIZE / SEGMENTS;
+    const GRID_COLS = SEGMENTS + 1;
+
     const terrainGeo = new THREE.PlaneGeometry(TERRAIN_SIZE, TERRAIN_SIZE, SEGMENTS, SEGMENTS);
     terrainGeo.rotateX(-Math.PI / 2);
 
     const posAttr = terrainGeo.attributes.position;
-    const colors = [];
-    const color = new THREE.Color();
+    const vertexHeights = new Float32Array(posAttr.count);
+    const colors = new Float32Array(posAttr.count * 3);
+    const tmpColor = new THREE.Color();
 
     for (let i = 0; i < posAttr.count; i++) {
       const vx = posAttr.getX(i);
       const vz = posAttr.getZ(i);
-      const vy = getTerrainHeight(vx, vz);
+      const vy = getBaseTerrainHeight(vx, vz);
       posAttr.setY(i, vy);
+      vertexHeights[i] = vy;
 
       const dist = Math.hypot(vx, vz);
 
       // エリアと標高に応じた地形カラーリング
       if (dist < PLAINS_RADIUS) {
-        // 平野・丘陵エリア：明るい草原と丘の黄緑色
         const hillRatio = Math.min(1, Math.max(0, vy / 35));
-        color.setRGB(
+        tmpColor.setRGB(
           0.34 + hillRatio * 0.14,
           0.66 - hillRatio * 0.06,
           0.22 + hillRatio * 0.05
         );
       } else if (dist < FOREST_RADIUS) {
-        // 森エリア：深い森林のモスグリーン〜ダークグリーン
         const blend = Math.min(1, (dist - PLAINS_RADIUS) / 400);
         const shade = 0.85 + hash2D(vx * 0.1, vz * 0.1) * 0.25;
         const r = THREE.MathUtils.lerp(0.36, 0.14, blend) * shade;
         const g = THREE.MathUtils.lerp(0.64, 0.38, blend) * shade;
         const b = THREE.MathUtils.lerp(0.22, 0.15, blend) * shade;
-        color.setRGB(r, g, b);
+        tmpColor.setRGB(r, g, b);
       } else {
-        // 山岳エリア：岩肌（グレー・茶褐色）から山頂の雪（白）へ
         if (vy > 360) {
-          color.setRGB(0.94, 0.96, 0.99); // 雪化粧
+          tmpColor.setRGB(0.94, 0.96, 0.99);
         } else if (vy > 190) {
           const rockMix = (vy - 190) / 170;
-          color.setRGB(
+          tmpColor.setRGB(
             THREE.MathUtils.lerp(0.42, 0.62, rockMix),
             THREE.MathUtils.lerp(0.39, 0.60, rockMix),
             THREE.MathUtils.lerp(0.36, 0.62, rockMix)
           );
         } else {
-          color.setRGB(0.24, 0.36, 0.20); // 山麓の針葉樹帯
+          tmpColor.setRGB(0.24, 0.36, 0.20);
         }
       }
-      colors.push(color.r, color.g, color.b);
+      colors[i * 3] = tmpColor.r;
+      colors[i * 3 + 1] = tmpColor.g;
+      colors[i * 3 + 2] = tmpColor.b;
     }
 
-    terrainGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    terrainGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     terrainGeo.computeVertexNormals();
 
     const terrainMat = new THREE.MeshLambertMaterial({
@@ -354,8 +371,116 @@
     const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
     scene.add(terrainMesh);
 
+    // バイリニア補間で地形メッシュ上の正確な現在高さを取得（掘削後の高さも反映）
+    function getTerrainHeight(x, z) {
+      const half = TERRAIN_SIZE * 0.5;
+      const fx = Math.max(0, Math.min(SEGMENTS - 0.001, (x + half) / GRID_STEP));
+      const fz = Math.max(0, Math.min(SEGMENTS - 0.001, (z + half) / GRID_STEP));
+
+      const ix = Math.floor(fx);
+      const iz = Math.floor(fz);
+      const tx = fx - ix;
+      const tz = fz - iz;
+
+      const i00 = iz * GRID_COLS + ix;
+      const i10 = iz * GRID_COLS + (ix + 1);
+      const i01 = (iz + 1) * GRID_COLS + ix;
+      const i11 = (iz + 1) * GRID_COLS + (ix + 1);
+
+      const h00 = vertexHeights[i00];
+      const h10 = vertexHeights[i10];
+      const h01 = vertexHeights[i01];
+      const h11 = vertexHeights[i11];
+
+      const h0 = h00 + (h10 - h00) * tx;
+      const h1 = h01 + (h11 - h01) * tx;
+      return h0 + (h1 - h0) * tz;
+    }
+
     // ==========================================
-    // 4. 森の木々・丘の目印オブジェクトの自動配置（InstancedMeshで高速描画）
+    // 4. 掘削処理（1回で 0.5 ずつ掘り下げ、最小 Y = -10.0 まで）
+    // ==========================================
+    const digParticles = [];
+    const digPartGeo = new THREE.BoxGeometry(0.45, 0.45, 0.45);
+    const digPartMat = new THREE.MeshLambertMaterial({ color: 0x6b4423 });
+
+    function spawnDigEffect(x, y, z) {
+      for (let i = 0; i < 8; i++) {
+        const mesh = new THREE.Mesh(digPartGeo, digPartMat);
+        mesh.position.set(
+          x + (Math.random() - 0.5) * 2.5,
+          y + 0.4,
+          z + (Math.random() - 0.5) * 2.5
+        );
+        scene.add(mesh);
+        digParticles.push({
+          mesh,
+          vx: (Math.random() - 0.5) * 8,
+          vy: 5 + Math.random() * 6,
+          vz: (Math.random() - 0.5) * 8,
+          life: 0.55
+        });
+      }
+    }
+
+    function digTerrainAtPlayer() {
+      // プレイヤーの足元〜視線少し前方を掘削中心にする
+      const targetX = player.x - Math.sin(player.yaw) * 3.5;
+      const targetZ = player.z - Math.cos(player.yaw) * 3.5;
+
+      const half = TERRAIN_SIZE * 0.5;
+      const centerCol = Math.round((targetX + half) / GRID_STEP);
+      const centerRow = Math.round((targetZ + half) / GRID_STEP);
+
+      // 周囲のグリッド頂点を半径2グリッド分なめらかに掘り下げる
+      const brushRadius = 2;
+      const colorAttr = terrainGeo.attributes.color;
+      let modified = false;
+
+      for (let dz = -brushRadius; dz <= brushRadius; dz++) {
+        for (let dx = -brushRadius; dx <= brushRadius; dx++) {
+          const col = centerCol + dx;
+          const row = centerRow + dz;
+          if (col < 0 || col > SEGMENTS || row < 0 || row > SEGMENTS) continue;
+
+          const distGrid = Math.hypot(dx, dz);
+          if (distGrid > brushRadius + 0.3) continue;
+
+          const idx = row * GRID_COLS + col;
+          const currentY = vertexHeights[idx];
+
+          // すでに Y = -10.0 に達している場合はそれ以上掘れない
+          if (currentY <= MIN_DIG_Y) continue;
+
+          // 中心は 0.5 掘り下げ、周囲は滑らかに減衰
+          const falloff = distGrid === 0 ? 1.0 : Math.max(0.35, 1.0 - distGrid / (brushRadius + 0.6));
+          const digAmount = DIG_STEP * falloff;
+          const nextY = Math.max(MIN_DIG_Y, currentY - digAmount);
+
+          if (nextY < currentY) {
+            vertexHeights[idx] = nextY;
+            posAttr.setY(idx, nextY);
+
+            // 掘った箇所を土色（茶褐色）に変化させる
+            colorAttr.setXYZ(idx, 0.44, 0.29, 0.16);
+            modified = true;
+          }
+        }
+      }
+
+      if (modified) {
+        posAttr.needsUpdate = true;
+        colorAttr.needsUpdate = true;
+        terrainGeo.computeVertexNormals();
+
+        // 掘削土煙エフェクト
+        const groundY = getTerrainHeight(targetX, targetZ);
+        spawnDigEffect(targetX, groundY, targetZ);
+      }
+    }
+
+    // ==========================================
+    // 5. 森の木々・丘の目印オブジェクトの自動配置（InstancedMeshで高速描画）
     // ==========================================
     function createWorldProps() {
       const treePositions = [];
@@ -367,7 +492,7 @@
         const r = 120 + Math.sqrt(hash2D(i, 2.2)) * (PLAINS_RADIUS - 180);
         const x = Math.cos(angle) * r;
         const z = Math.sin(angle) * r;
-        const y = getTerrainHeight(x, z);
+        const y = getBaseTerrainHeight(x, z);
         const scale = 0.9 + hash2D(i, 3.3) * 0.9;
         treePositions.push({ x, y, z, scale, isPine: false });
       }
@@ -375,13 +500,12 @@
       // 森エリア（半径2000〜4500）の密集した大森林（約5,500本）
       for (let i = 0; i < 5500; i++) {
         const angle = hash2D(i, 10.5) * Math.PI * 2;
-        // 面積比に合わせて均一に分布
         const rMin2 = PLAINS_RADIUS * PLAINS_RADIUS;
         const rMax2 = FOREST_RADIUS * FOREST_RADIUS;
         const r = Math.sqrt(rMin2 + hash2D(i, 20.7) * (rMax2 - rMin2));
         const x = Math.cos(angle) * r;
         const z = Math.sin(angle) * r;
-        const y = getTerrainHeight(x, z);
+        const y = getBaseTerrainHeight(x, z);
         const scale = 1.2 + hash2D(i, 30.9) * 1.4;
         treePositions.push({ x, y, z, scale, isPine: r > 3300 });
       }
@@ -392,7 +516,7 @@
         const r = 4400 + hash2D(i, 60.2) * 950;
         const x = Math.cos(angle) * r;
         const z = Math.sin(angle) * r;
-        const y = getTerrainHeight(x, z);
+        const y = getBaseTerrainHeight(x, z);
         const scale = 1.0 + hash2D(i, 70.3) * 1.8;
         if (y < 260 && i % 2 === 0) {
           treePositions.push({ x, y, z, scale, isPine: true });
@@ -401,7 +525,6 @@
         }
       }
 
-      // 幹と葉のInstancedMesh生成
       const trunkGeo = new THREE.CylinderGeometry(0.45, 0.7, 4.5, 6);
       trunkGeo.translate(0, 2.25, 0);
       const trunkMat = new THREE.MeshLambertMaterial({ color: 0x5c4033 });
@@ -438,7 +561,6 @@
       scene.add(trunkInst);
       scene.add(leavesInst);
 
-      // 山岳の岩オブジェクト
       const rockGeo = new THREE.DodecahedronGeometry(2.2, 0);
       const rockMat = new THREE.MeshLambertMaterial({ color: 0x64748b });
       const rockInst = new THREE.InstancedMesh(rockGeo, rockMat, rockPositions.length);
@@ -452,18 +574,17 @@
       }
       scene.add(rockInst);
 
-      // スタート地点（原点 0,0）の小さな石碑モニュメント
       const monumentGeo = new THREE.CylinderGeometry(1.2, 1.8, 5, 8);
       const monumentMat = new THREE.MeshLambertMaterial({ color: 0xe2e8f0 });
       const monument = new THREE.Mesh(monumentGeo, monumentMat);
-      monument.position.set(0, getTerrainHeight(0, 0) + 2.5, -12);
+      monument.position.set(0, getBaseTerrainHeight(0, 0) + 2.5, -12);
       scene.add(monument);
     }
 
     createWorldProps();
 
     // ==========================================
-    // 5. プレイヤー移動・物理・視点操作ロジック
+    // 6. プレイヤー移動・物理・視点操作ロジック
     // ==========================================
     const player = {
       x: 0,
@@ -477,18 +598,17 @@
       isDashing: false
     };
 
-    // 入力状態
     const input = {
       joyX: 0,
       joyY: 0,
       keys: {}
     };
 
-    // キーボード操作対応
     window.addEventListener('keydown', (e) => {
       input.keys[e.code] = true;
       if (e.code === 'Space') triggerJump();
       if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') setDash(true);
+      if (e.code === 'KeyE') digTerrainAtPlayer();
     });
     window.addEventListener('keyup', (e) => {
       input.keys[e.code] = false;
@@ -559,7 +679,6 @@
     });
     joyZone.addEventListener('touchcancel', resetJoystick);
 
-    // マウスでのジョイスティック操作も許可
     let joyMouseDown = false;
     joyZone.addEventListener('mousedown', (e) => {
       e.stopPropagation();
@@ -576,7 +695,7 @@
       }
     });
 
-    // 画面ドラッグでの視点回転（マルチタッチ対応）
+    // 画面ドラッグでの視点回転
     let lookTouchId = null;
     let lastLookX = 0;
     let lastLookY = 0;
@@ -641,9 +760,20 @@
       player.pitch = Math.max(-maxPitch, Math.min(maxPitch, player.pitch));
     }
 
-    // ダッシュ＆ジャンプボタン
+    // 掘削・ダッシュ・ジャンプボタン
+    const btnDig = document.getElementById('btn-dig');
     const btnDash = document.getElementById('btn-dash');
     const btnJump = document.getElementById('btn-jump');
+
+    btnDig.addEventListener('click', (e) => {
+      e.stopPropagation();
+      digTerrainAtPlayer();
+    });
+    btnDig.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      digTerrainAtPlayer();
+    }, { passive: false });
 
     function setDash(state) {
       player.isDashing = state;
@@ -678,7 +808,7 @@
     }, { passive: false });
 
     // ==========================================
-    // 6. HUD & ミニマップ描画
+    // 7. HUD & ミニマップ描画
     // ==========================================
     const zoneBadge = document.getElementById('zone-badge');
     const coordText = document.getElementById('coord-text');
@@ -690,7 +820,7 @@
     function updateHUD() {
       const dist = Math.hypot(player.x, player.z);
       coordText.textContent = `X: ${Math.round(player.x)} / Z: ${Math.round(player.z)}`;
-      altText.textContent = `標高: ${Math.round(player.y)} m`;
+      altText.textContent = `標高 (Y): ${player.y.toFixed(1)} m (下限 -10.0m)`;
       distText.textContent = `中心からの距離: ${Math.round(dist)} m`;
 
       if (dist < PLAINS_RADIUS) {
@@ -702,7 +832,7 @@
         zoneBadge.textContent = '大森林エリア (+2500帯)';
         zoneBadge.style.background = '#15803d';
         zoneBadge.style.color = '#f0fdf4';
-        scene.fog.density = 0.00095; // 森の中は少し霧が深くなる
+        scene.fog.density = 0.00095;
       } else {
         zoneBadge.textContent = '険しい山岳エリア';
         zoneBadge.style.background = '#cbd5e1';
@@ -710,7 +840,6 @@
         scene.fog.density = 0.00062;
       }
 
-      // ミニマップ描画
       const w = minimapCanvas.width;
       const h = minimapCanvas.height;
       const cx = w / 2;
@@ -719,23 +848,19 @@
 
       mmCtx.clearRect(0, 0, w, h);
 
-      // 山岳ゾーン（外周）
       mmCtx.fillStyle = '#64748b';
       mmCtx.fillRect(0, 0, w, h);
 
-      // 森ゾーン（半径4500円）
       mmCtx.beginPath();
       mmCtx.arc(cx, cy, FOREST_RADIUS * scale, 0, Math.PI * 2);
       mmCtx.fillStyle = '#166534';
       mmCtx.fill();
 
-      // 平野ゾーン（4000x4000相当の半径2000円）
       mmCtx.beginPath();
       mmCtx.arc(cx, cy, PLAINS_RADIUS * scale, 0, Math.PI * 2);
       mmCtx.fillStyle = '#4ade80';
       mmCtx.fill();
 
-      // プレイヤー位置と視線方向
       const px = cx + player.x * scale;
       const pz = cy + player.z * scale;
 
@@ -743,7 +868,6 @@
       mmCtx.translate(px, pz);
       mmCtx.rotate(-player.yaw);
 
-      // 視界コーン
       mmCtx.beginPath();
       mmCtx.moveTo(0, 0);
       mmCtx.arc(0, 0, 16, -Math.PI / 2 - 0.45, -Math.PI / 2 + 0.45);
@@ -751,7 +875,6 @@
       mmCtx.fillStyle = 'rgba(255, 255, 255, 0.35)';
       mmCtx.fill();
 
-      // 現在地マーカー
       mmCtx.beginPath();
       mmCtx.arc(0, 0, 3.5, 0, Math.PI * 2);
       mmCtx.fillStyle = '#ef4444';
@@ -763,7 +886,7 @@
     }
 
     // ==========================================
-    // 7. メインアニメーションループ
+    // 8. メインアニメーションループ
     // ==========================================
     const clock = new THREE.Clock();
 
@@ -771,7 +894,6 @@
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
 
-      // 移動入力の統合（ジョイスティック + キーボード）
       let moveForward = -input.joyY;
       let moveRight = input.joyX;
 
@@ -786,7 +908,6 @@
         moveRight /= inputLen;
       }
 
-      // 歩行速度（通常 28m/s、ダッシュ時 85m/s で広大な4000x4000マップも快適に移動可能）
       const speed = player.isDashing ? 85.0 : 28.0;
 
       const sinY = Math.sin(player.yaw);
@@ -798,10 +919,8 @@
       const nextX = player.x + vx * dt;
       const nextZ = player.z + vz * dt;
 
-      // マップ最外周（険しい山岳の頂上付近）の境界制限
       const nextDist = Math.hypot(nextX, nextZ);
       if (nextDist < WORLD_MAX_RADIUS - 150) {
-        // 急すぎる崖（勾配チェック）は登れないように制限
         const currentGround = getTerrainHeight(player.x, player.z);
         const nextGround = getTerrainHeight(nextX, nextZ);
         const stepDist = Math.hypot(nextX - player.x, nextZ - player.z);
@@ -822,6 +941,23 @@
         player.y = groundHeight;
         player.vy = 0;
         player.onGround = true;
+      }
+
+      // 掘削時の土粒パーティクル更新
+      for (let i = digParticles.length - 1; i >= 0; i--) {
+        const p = digParticles[i];
+        p.life -= dt;
+        p.vy -= 24.0 * dt;
+        p.mesh.position.x += p.vx * dt;
+        p.mesh.position.y += p.vy * dt;
+        p.mesh.position.z += p.vz * dt;
+        p.mesh.rotation.x += 5 * dt;
+        p.mesh.rotation.y += 5 * dt;
+
+        if (p.life <= 0) {
+          scene.remove(p.mesh);
+          digParticles.splice(i, 1);
+        }
       }
 
       // カメラ位置・向きの更新
