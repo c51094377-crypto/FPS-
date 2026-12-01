@@ -642,9 +642,9 @@
         digAtCoordinates(target.x, target.z);
       }
 
-      // NPCシステム
+      // NPCシステム（古いThree.jsでも確実に動くCylinderGeometryを使用）
       const npcs = [];
-      const npcGeo = new THREE.CapsuleGeometry(0.35, 1.1, 4, 8);
+      const npcGeo = new THREE.CylinderGeometry(0.35, 0.35, 1.2, 8);
       const npcMat = new THREE.MeshLambertMaterial({ color: 0x3b82f6 });
       const helmetMat = new THREE.MeshLambertMaterial({ color: 0x27272a });
 
@@ -652,9 +652,9 @@
         for (let i = 0; i < 25; i++) {
           const group = new THREE.Group();
           const body = new THREE.Mesh(npcGeo, npcMat);
-          body.position.y = 0.9;
+          body.position.y = 0.6;
           const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.32, 6, 6), helmetMat);
-          helmet.position.y = 1.6;
+          helmet.position.y = 1.35;
           group.add(body, helmet);
 
           const angle = (i / 25) * Math.PI * 2;
