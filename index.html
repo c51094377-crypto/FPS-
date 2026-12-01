@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>3D FPS塹壕構築＆広大フィールド探索</title>
+  <title>3D FPS塹壕構築＆広大フィールド</title>
   <style>
     * {
       box-sizing: border-box;
@@ -17,7 +17,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background-color: #87ceeb;
+      background-color: #7ec0ee;
       font-family: 'Segoe UI', 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
     }
     #canvas-container {
@@ -31,8 +31,8 @@
       position: absolute;
       top: 50%;
       left: 50%;
-      width: 18px;
-      height: 18px;
+      width: 20px;
+      height: 20px;
       transform: translate(-50%, -50%);
       z-index: 15;
       pointer-events: none;
@@ -40,27 +40,27 @@
     #crosshair::before, #crosshair::after {
       content: '';
       position: absolute;
-      background: rgba(255, 255, 255, 0.85);
-      box-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 0 3px rgba(0, 0, 0, 0.9);
     }
     #crosshair::before {
-      top: 8px;
+      top: 9px;
       left: 0;
-      width: 18px;
+      width: 20px;
       height: 2px;
     }
     #crosshair::after {
       top: 0;
-      left: 8px;
+      left: 9px;
       width: 2px;
-      height: 18px;
+      height: 20px;
     }
 
     /* HUD 共通 */
     .hud-panel {
       position: absolute;
       z-index: 10;
-      background: rgba(15, 23, 42, 0.72);
+      background: rgba(15, 23, 42, 0.74);
       backdrop-filter: blur(6px);
       color: #f8fafc;
       border: 1px solid rgba(255, 255, 255, 0.22);
@@ -73,7 +73,7 @@
     #status-panel {
       top: 14px;
       left: 14px;
-      min-width: 225px;
+      min-width: 230px;
     }
     #zone-badge {
       display: inline-block;
@@ -87,7 +87,7 @@
     }
     .stat-row {
       font-size: 12px;
-      line-height: 1.5;
+      line-height: 1.55;
       font-variant-numeric: tabular-nums;
     }
 
@@ -100,8 +100,8 @@
     }
     #minimap {
       display: block;
-      width: 132px;
-      height: 132px;
+      width: 128px;
+      height: 128px;
       border-radius: 8px;
       background: #0f172a;
     }
@@ -116,8 +116,8 @@
       position: absolute;
       bottom: 24px;
       left: 24px;
-      width: 124px;
-      height: 124px;
+      width: 120px;
+      height: 120px;
       z-index: 20;
       border-radius: 50%;
       background: rgba(255, 255, 255, 0.16);
@@ -127,8 +127,8 @@
       justify-content: center;
     }
     #joystick-knob {
-      width: 50px;
-      height: 50px;
+      width: 48px;
+      height: 48px;
       border-radius: 50%;
       background: rgba(255, 255, 255, 0.85);
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
@@ -145,7 +145,7 @@
       z-index: 25;
       display: flex;
       gap: 8px;
-      background: rgba(15, 23, 42, 0.78);
+      background: rgba(15, 23, 42, 0.8);
       padding: 8px;
       border-radius: 14px;
       border: 1px solid rgba(255, 255, 255, 0.25);
@@ -154,7 +154,7 @@
       padding: 8px 11px;
       border-radius: 10px;
       border: 1px solid rgba(255, 255, 255, 0.3);
-      background: rgba(30, 41, 59, 0.9);
+      background: rgba(30, 41, 59, 0.92);
       color: #f1f5f9;
       font-size: 12px;
       font-weight: 700;
@@ -163,7 +163,7 @@
       flex-direction: column;
       align-items: center;
       gap: 2px;
-      min-width: 72px;
+      min-width: 76px;
       transition: transform 0.06s ease, background 0.12s ease;
     }
     .build-btn span.key-hint {
@@ -192,7 +192,7 @@
       height: 68px;
       border-radius: 50%;
       border: 2px solid rgba(255, 255, 255, 0.45);
-      background: rgba(15, 23, 42, 0.72);
+      background: rgba(15, 23, 42, 0.74);
       color: #fff;
       font-size: 12px;
       font-weight: 700;
@@ -210,21 +210,21 @@
       transform: scale(0.94);
     }
     #btn-dig {
-      background: rgba(120, 53, 15, 0.85);
-      border-color: rgba(251, 191, 36, 0.75);
+      background: rgba(120, 53, 15, 0.88);
+      border-color: rgba(251, 191, 36, 0.8);
     }
     #btn-dig:active {
       background: rgba(245, 158, 11, 0.95);
       color: #0f172a;
     }
 
-    @media (max-width: 720px) {
-      #minimap { width: 96px; height: 96px; }
-      #joystick-zone { width: 104px; height: 104px; bottom: 84px; left: 16px; }
+    @media (max-width: 740px) {
+      #minimap { width: 92px; height: 92px; }
+      #joystick-zone { width: 102px; height: 102px; bottom: 82px; left: 16px; }
       #joystick-knob { width: 42px; height: 42px; }
-      #action-buttons { bottom: 84px; right: 16px; }
+      #action-buttons { bottom: 82px; right: 16px; }
       .action-btn { width: 58px; height: 58px; font-size: 11px; }
-      #build-bar { bottom: 12px; width: 94%; justify-content: space-between; padding: 6px; gap: 4px; }
+      #build-bar { bottom: 12px; width: 95%; justify-content: space-between; padding: 6px; gap: 4px; }
       .build-btn { min-width: 0; flex: 1; padding: 7px 4px; font-size: 11px; }
       .build-btn span.key-hint { display: none; }
     }
@@ -238,13 +238,13 @@
   <div id="status-panel" class="hud-panel">
     <div id="zone-badge">平野・丘陵エリア</div>
     <div class="stat-row" id="coord-text">X: 0 / Z: 0</div>
-    <div class="stat-row" id="alt-text">標高 (Y): 0.0 m</div>
-    <div class="stat-row" id="target-alt-text">照準地面 Y: 0.0 m (下限 -10m)</div>
+    <div class="stat-row" id="alt-text">足元標高 (Y): 0.0 m</div>
+    <div class="stat-row" id="target-alt-text">照準地面 Y: 0.0 m (下限 -10.0m)</div>
   </div>
 
   <!-- 右上：全体ミニマップ -->
   <div id="minimap-wrapper" class="hud-panel">
-    <canvas id="minimap" width="132" height="132"></canvas>
+    <canvas id="minimap" width="128" height="128"></canvas>
     <div id="minimap-label">緑:平野 / 深緑:森 / 灰白:山</div>
   </div>
 
@@ -292,7 +292,6 @@
     const MIN_DIG_Y = -10.0;       // 掘削できる最小Y座標（下限）
     const DIG_STEP = 0.5;          // 1回の掘削で下がる深さ
 
-    // 擬似ノイズ関数（丘や山の起伏を生成）
     function hash2D(x, z) {
       const n = Math.sin(x * 127.1 + z * 311.7) * 43758.5453123;
       return n - Math.floor(n);
@@ -326,18 +325,19 @@
       return value;
     }
 
-    // 自然地形のベース高さを計算
+    // 自然地形のベース高さ（丘陵地や丘、森の起伏、山岳）
     function getBaseTerrainHeight(x, z) {
       const dist = Math.hypot(x, z);
-      const spawnFlatten = Math.min(1.0, Math.max(0.0, (dist - 40) / 100));
+      // スタート地点からすぐ近くに小さな丘陵地が現れるよう調整
+      const spawnFlatten = Math.min(1.0, Math.max(0.0, (dist - 15) / 45));
 
-      const rollingHills = (fbm(x * 0.0012, z * 0.0012, 4) - 0.35) * 48;
-      const mediumBumps = (fbm(x * 0.0045 + 11.3, z * 0.0045 - 7.1, 3) - 0.5) * 14;
-      let height = (rollingHills + mediumBumps) * spawnFlatten;
+      const rollingHills = (fbm(x * 0.0022, z * 0.0022, 4) - 0.35) * 36;
+      const localMounds = (fbm(x * 0.009 + 11.3, z * 0.009 - 7.1, 3) - 0.45) * 12;
+      let height = (rollingHills + localMounds) * spawnFlatten;
 
       if (dist > PLAINS_RADIUS) {
         const forestFactor = Math.min(1.0, (dist - PLAINS_RADIUS) / 2500);
-        const forestUndulation = (fbm(x * 0.002 + 40, z * 0.002 + 40, 4) - 0.3) * 90;
+        const forestUndulation = (fbm(x * 0.002 + 40, z * 0.002 + 40, 4) - 0.3) * 85;
         height += forestFactor * forestUndulation;
       }
 
@@ -352,38 +352,194 @@
     }
 
     // ==========================================
-    // 2. Three.js シーン・カメラ・ライティング初期化
+    // 2. プロシージャルテクスチャ生成（リアルな質感表現）
+    // ==========================================
+    function createNoiseTexture(baseRGB, varRGB, size = 256, repeat = 40, grainScale = 1) {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const img = ctx.createImageData(size, size);
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const n1 = valueNoise((x / size) * 16 * grainScale, (y / size) * 16 * grainScale);
+          const n2 = hash2D(x, y);
+          const mix = n1 * 0.7 + n2 * 0.3 - 0.5;
+          const idx = (y * size + x) * 4;
+          img.data[idx] = Math.min(255, Math.max(0, baseRGB[0] + mix * varRGB[0]));
+          img.data[idx + 1] = Math.min(255, Math.max(0, baseRGB[1] + mix * varRGB[1]));
+          img.data[idx + 2] = Math.min(255, Math.max(0, baseRGB[2] + mix * varRGB[2]));
+          img.data[idx + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeat, repeat);
+      return tex;
+    }
+
+    // 木目テクスチャ
+    function createWoodTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#6f421d';
+      ctx.fillRect(0, 0, 128, 128);
+      for (let y = 0; y < 128; y += 2) {
+        const shade = Math.sin(y * 0.35) * 18 + (hash2D(y, 3) - 0.5) * 16;
+        ctx.fillStyle = `rgb(${110 + shade}, ${66 + shade * 0.6}, ${29 + shade * 0.3})`;
+        ctx.fillRect(0, y, 128, 2);
+      }
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    // 土嚢の麻布テクスチャ
+    function createSandbagTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#b9a374';
+      ctx.fillRect(0, 0, 128, 128);
+      ctx.strokeStyle = 'rgba(85, 70, 45, 0.32)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 128; i += 4) {
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i, 128);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, i);
+        ctx.lineTo(128, i);
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    // 迷彩天幕テクスチャ
+    function createCamoTarpTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#4a5428';
+      ctx.fillRect(0, 0, 256, 256);
+
+      const colors = ['#363e1c', '#5e6635', '#3d3522'];
+      for (let i = 0; i < 45; i++) {
+        ctx.fillStyle = colors[i % colors.length];
+        ctx.beginPath();
+        ctx.ellipse(
+          hash2D(i, 1) * 256,
+          hash2D(i, 2) * 256,
+          18 + hash2D(i, 3) * 34,
+          12 + hash2D(i, 4) * 24,
+          hash2D(i, 5) * Math.PI,
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+      }
+      // 補強ステッチ線
+      ctx.strokeStyle = 'rgba(20, 25, 10, 0.45)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(6, 6, 244, 244);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      return tex;
+    }
+
+    // ==========================================
+    // 3. Three.js シーン・カメラ・ライティング初期化
     // ==========================================
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x87ceeb);
-    scene.fog = new THREE.FogExp2(0x9bd4f5, 0.00058);
+    scene.background = new THREE.Color(0x87c6eb);
+    scene.fog = new THREE.FogExp2(0x98d0f0, 0.00062);
 
-    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.2, 2600);
+    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.15, 2600);
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(renderer.domElement);
 
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x3f6212, 0.8);
+    const hemiLight = new THREE.HemisphereLight(0xf0f9ff, 0x3b5218, 0.65);
     hemiLight.position.set(0, 500, 0);
     scene.add(hemiLight);
 
-    const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.85);
-    dirLight.position.set(600, 1100, 400);
+    const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.95);
+    dirLight.position.set(120, 220, 90);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 2048;
+    dirLight.shadow.mapSize.height = 2048;
+    dirLight.shadow.camera.near = 10;
+    dirLight.shadow.camera.far = 650;
+    const shadowExtent = 120;
+    dirLight.shadow.camera.left = -shadowExtent;
+    dirLight.shadow.camera.right = shadowExtent;
+    dirLight.shadow.camera.top = shadowExtent;
+    dirLight.shadow.camera.bottom = -shadowExtent;
+    dirLight.shadow.bias = -0.0005;
     scene.add(dirLight);
+    scene.add(dirLight.target);
 
     // ==========================================
-    // 3. 2層構造の地形システム
-    //    - 遠景・広域ベース地形（12400x12400）
-    //    - 高精細・塹壕掘削用ローカル地形（中心400x400 / 1.0mグリッド）
-    //      ※プレイヤー移動に合わせて、または広域内の詳細掘削に対応するため
-    //        マップ全体の掘削オフセットを1.5mグリッドのスパースマップ＋ローカル高精細メッシュで表現
+    // 4. 蓋（フタ）が絶対にできない統一地形システム
+    //    - 掘削データ（1.0mグリッド）をマスターとし、
+    //      広域メッシュの頂点も掘削範囲内では強制的に最深部以下へ引き下げることで
+    //      丘陵地でも平原でも「上の地面が蓋をする現象」を完全に排除
     // ==========================================
+    const digMap = new Map(); // key: `${gx},${gz}` -> digDepth (正の値)
+    const DIG_CELL_SIZE = 1.0;
 
-    // (A) 広域ベース地形メッシュ
+    function getDigDepthAtGrid(gx, gz) {
+      return digMap.get(`${gx},${gz}`) || 0;
+    }
+
+    // 任意のワールド座標 (x, z) の正確な現在標高
+    function getTerrainHeight(x, z) {
+      const fx = x / DIG_CELL_SIZE;
+      const fz = z / DIG_CELL_SIZE;
+      const ix = Math.floor(fx);
+      const iz = Math.floor(fz);
+      const tx = fx - ix;
+      const tz = fz - iz;
+
+      const x0 = ix * DIG_CELL_SIZE;
+      const x1 = (ix + 1) * DIG_CELL_SIZE;
+      const z0 = iz * DIG_CELL_SIZE;
+      const z1 = (iz + 1) * DIG_CELL_SIZE;
+
+      const h00 = Math.max(MIN_DIG_Y, getBaseTerrainHeight(x0, z0) - getDigDepthAtGrid(ix, iz));
+      const h10 = Math.max(MIN_DIG_Y, getBaseTerrainHeight(x1, z0) - getDigDepthAtGrid(ix + 1, iz));
+      const h01 = Math.max(MIN_DIG_Y, getBaseTerrainHeight(x0, z1) - getDigDepthAtGrid(ix, iz + 1));
+      const h11 = Math.max(MIN_DIG_Y, getBaseTerrainHeight(x1, z1) - getDigDepthAtGrid(ix + 1, iz + 1));
+
+      const h0 = h00 + (h10 - h00) * tx;
+      const h1 = h01 + (h11 - h01) * tx;
+      return h0 + (h1 - h0) * tz;
+    }
+
+    // 地形用グレインテクスチャ
+    const terrainDetailTex = createNoiseTexture([235, 235, 235], [45, 45, 45], 256, 80, 1.5);
+
+    // (A) 遠景・広域ベース地形（12400 x 12400）
     const TERRAIN_SIZE = WORLD_MAX_RADIUS * 2;
-    const BASE_SEGMENTS = 360;
+    const BASE_SEGMENTS = 310; // 40m間隔
+    const BASE_GRID_STEP = TERRAIN_SIZE / BASE_SEGMENTS;
     const baseGeo = new THREE.PlaneGeometry(TERRAIN_SIZE, TERRAIN_SIZE, BASE_SEGMENTS, BASE_SEGMENTS);
     baseGeo.rotateX(-Math.PI / 2);
 
@@ -399,15 +555,15 @@
 
       const dist = Math.hypot(vx, vz);
       if (dist < PLAINS_RADIUS) {
-        const hillRatio = Math.min(1, Math.max(0, vy / 35));
-        tmpColor.setRGB(0.34 + hillRatio * 0.14, 0.66 - hillRatio * 0.06, 0.22 + hillRatio * 0.05);
+        const hillRatio = Math.min(1, Math.max(0, vy / 30));
+        tmpColor.setRGB(0.32 + hillRatio * 0.14, 0.62 - hillRatio * 0.06, 0.20 + hillRatio * 0.05);
       } else if (dist < FOREST_RADIUS) {
         const blend = Math.min(1, (dist - PLAINS_RADIUS) / 400);
         const shade = 0.85 + hash2D(vx * 0.1, vz * 0.1) * 0.25;
         tmpColor.setRGB(
-          THREE.MathUtils.lerp(0.36, 0.14, blend) * shade,
-          THREE.MathUtils.lerp(0.64, 0.38, blend) * shade,
-          THREE.MathUtils.lerp(0.22, 0.15, blend) * shade
+          THREE.MathUtils.lerp(0.34, 0.14, blend) * shade,
+          THREE.MathUtils.lerp(0.60, 0.36, blend) * shade,
+          THREE.MathUtils.lerp(0.20, 0.14, blend) * shade
         );
       } else {
         if (vy > 360) {
@@ -429,53 +585,50 @@
     }
     baseGeo.setAttribute('color', new THREE.BufferAttribute(baseColors, 3));
     baseGeo.computeVertexNormals();
+
     const baseTerrainMesh = new THREE.Mesh(
       baseGeo,
-      new THREE.MeshLambertMaterial({ vertexColors: true })
+      new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        map: terrainDetailTex,
+        roughness: 0.92,
+        metalness: 0.02
+      })
     );
+    baseTerrainMesh.receiveShadow = true;
     scene.add(baseTerrainMesh);
 
-    // (B) 高精細・塹壕掘削パッチ（プレイヤー周辺 240m × 240m を 1.0m 刻みで精密描画）
-    // 世界のどこへ行っても 1.0m 単位の細い塹壕が掘れるように、掘削データはワールド座標キーで永続保存
-    const digMap = new Map(); // key: `${gx},${gz}` -> digDepth (正の値: 何m掘り下げたか)
-    const DIG_CELL_SIZE = 1.0; // 1.0m刻みの高精細グリッド
+    // 掘削した場所の近くにある広域メッシュ頂点を MIN_DIG_Y - 2.0 に押し下げて「蓋」を物理的に消滅させる
+    function depressBaseTerrainAround(wx, wz) {
+      const half = TERRAIN_SIZE * 0.5;
+      const cols = BASE_SEGMENTS + 1;
+      const cx = Math.round((wx + half) / BASE_GRID_STEP);
+      const cz = Math.round((wz + half) / BASE_GRID_STEP);
 
-    function getDigDepthAtGrid(gx, gz) {
-      return digMap.get(`${gx},${gz}`) || 0;
-    }
-
-    // 任意のワールド座標 (x, z) の正確な地形高さ（自然標高 - 掘削深さ、下限 -10.0m）
-    function getTerrainHeight(x, z) {
-      const baseH = getBaseTerrainHeight(x, z);
-      const fx = x / DIG_CELL_SIZE;
-      const fz = z / DIG_CELL_SIZE;
-      const ix = Math.floor(fx);
-      const iz = Math.floor(fz);
-      const tx = fx - ix;
-      const tz = fz - iz;
-
-      const d00 = getDigDepthAtGrid(ix, iz);
-      const d10 = getDigDepthAtGrid(ix + 1, iz);
-      const d01 = getDigDepthAtGrid(ix, iz + 1);
-      const d11 = getDigDepthAtGrid(ix + 1, iz + 1);
-
-      if (d00 === 0 && d10 === 0 && d01 === 0 && d11 === 0) {
-        return baseH;
+      let updated = false;
+      for (let dz = -1; dz <= 1; dz++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const col = cx + dx;
+          const row = cz + dz;
+          if (col < 0 || col > BASE_SEGMENTS || row < 0 || row > BASE_SEGMENTS) continue;
+          const idx = row * cols + col;
+          const targetFloor = MIN_DIG_Y - 2.5;
+          if (basePos.getY(idx) > targetFloor) {
+            basePos.setY(idx, targetFloor);
+            updated = true;
+          }
+        }
       }
-
-      const h00 = Math.max(MIN_DIG_Y, baseH - d00);
-      const h10 = Math.max(MIN_DIG_Y, getBaseTerrainHeight((ix + 1) * DIG_CELL_SIZE, iz * DIG_CELL_SIZE) - d10);
-      const h01 = Math.max(MIN_DIG_Y, getBaseTerrainHeight(ix * DIG_CELL_SIZE, (iz + 1) * DIG_CELL_SIZE) - d01);
-      const h11 = Math.max(MIN_DIG_Y, getBaseTerrainHeight((ix + 1) * DIG_CELL_SIZE, (iz + 1) * DIG_CELL_SIZE) - d11);
-
-      const h0 = h00 + (h10 - h00) * tx;
-      const h1 = h01 + (h11 - h01) * tx;
-      return h0 + (h1 - h0) * tz;
+      if (updated) {
+        basePos.needsUpdate = true;
+        baseGeo.computeVertexNormals();
+      }
     }
 
-    // ローカル高精細メッシュ（200m x 200m, 1.0mグリッド）
-    const LOCAL_SIZE = 200;
-    const LOCAL_SEGMENTS = 200;
+    // (B) 高精細ローカル地形メッシュ（プレイヤー周囲 180m × 180m / 1.0mグリッド）
+    const LOCAL_SIZE = 180;
+    const LOCAL_SEGMENTS = 180;
+    const localDetailTex = createNoiseTexture([240, 240, 240], [55, 55, 55], 256, 45, 1.8);
     const localGeo = new THREE.PlaneGeometry(LOCAL_SIZE, LOCAL_SIZE, LOCAL_SEGMENTS, LOCAL_SEGMENTS);
     localGeo.rotateX(-Math.PI / 2);
 
@@ -483,20 +636,22 @@
     const localColors = new Float32Array(localPos.count * 3);
     localGeo.setAttribute('color', new THREE.BufferAttribute(localColors, 3));
 
-    const localMat = new THREE.MeshLambertMaterial({
-      vertexColors: true,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1
-    });
-    const localTerrainMesh = new THREE.Mesh(localGeo, localMat);
+    const localTerrainMesh = new THREE.Mesh(
+      localGeo,
+      new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        map: localDetailTex,
+        roughness: 0.9,
+        metalness: 0.02
+      })
+    );
+    localTerrainMesh.receiveShadow = true;
     scene.add(localTerrainMesh);
 
     let lastPatchCenterX = null;
     let lastPatchCenterZ = null;
 
     function rebuildLocalTerrainPatch(centerX, centerZ, force = false) {
-      // 10m単位でスナップして追従
       const snapX = Math.round(centerX / 10) * 10;
       const snapZ = Math.round(centerZ / 10) * 10;
 
@@ -526,26 +681,27 @@
           const digDepth = getDigDepthAtGrid(gx, gz);
           const finalH = digDepth > 0 ? Math.max(MIN_DIG_Y, baseH - digDepth) : baseH;
 
-          // 掘っていない場所でもベース地形よりわずかに浮かせ、掘った場所は深く凹ませる
-          localPos.setY(idx, digDepth > 0 ? finalH : finalH + 0.03);
+          // 外周の縁（ベース地形との繋ぎ目）以外はわずかに上に配置し、掘削部分はそのまま凹ませる
+          const isEdge = row === 0 || row === LOCAL_SEGMENTS || col === 0 || col === LOCAL_SEGMENTS;
+          localPos.setY(idx, isEdge ? finalH - 0.15 : finalH + 0.04);
 
           if (digDepth > 0.05) {
-            // 掘削された塹壕の壁・底は土色（深いほど濃い茶褐色）
-            const shade = Math.max(0.55, 1.0 - digDepth * 0.04);
-            localColors[idx * 3] = 0.45 * shade;
-            localColors[idx * 3 + 1] = 0.30 * shade;
+            // 掘り起こされた赤土・黒土の色合い
+            const shade = Math.max(0.55, 1.0 - digDepth * 0.035);
+            localColors[idx * 3] = 0.44 * shade;
+            localColors[idx * 3 + 1] = 0.29 * shade;
             localColors[idx * 3 + 2] = 0.16 * shade;
           } else {
             const dist = Math.hypot(wx, wz);
             if (dist < PLAINS_RADIUS) {
-              const hillRatio = Math.min(1, Math.max(0, baseH / 35));
-              localColors[idx * 3] = 0.34 + hillRatio * 0.14;
-              localColors[idx * 3 + 1] = 0.66 - hillRatio * 0.06;
-              localColors[idx * 3 + 2] = 0.22 + hillRatio * 0.05;
+              const hillRatio = Math.min(1, Math.max(0, baseH / 30));
+              localColors[idx * 3] = 0.32 + hillRatio * 0.14;
+              localColors[idx * 3 + 1] = 0.62 - hillRatio * 0.06;
+              localColors[idx * 3 + 2] = 0.20 + hillRatio * 0.05;
             } else if (dist < FOREST_RADIUS) {
               localColors[idx * 3] = 0.16;
-              localColors[idx * 3 + 1] = 0.40;
-              localColors[idx * 3 + 2] = 0.16;
+              localColors[idx * 3 + 1] = 0.38;
+              localColors[idx * 3 + 2] = 0.15;
             } else {
               localColors[idx * 3] = 0.48;
               localColors[idx * 3 + 1] = 0.46;
@@ -561,22 +717,21 @@
     }
 
     // ==========================================
-    // 4. 照準ターゲットリング（掘削＆建築位置の可視化）
+    // 5. 照準ターゲットリング（掘削＆建築位置の可視化）
     // ==========================================
-    const targetRingGeo = new THREE.RingGeometry(0.65, 0.85, 24);
+    const targetRingGeo = new THREE.RingGeometry(0.55, 0.72, 24);
     targetRingGeo.rotateX(-Math.PI / 2);
     const targetRingMat = new THREE.MeshBasicMaterial({
       color: 0xfbbf24,
       side: THREE.DoubleSide,
       transparent: true,
-      opacity: 0.85
+      opacity: 0.9
     });
     const targetRing = new THREE.Mesh(targetRingGeo, targetRingMat);
     scene.add(targetRing);
 
     function getTargetPosition() {
-      // プレイヤーの向き（yaw）と視線上下角（pitch）から目の前 2.2m〜4.5m の地面を狙う
-      const reach = Math.max(1.8, Math.min(4.8, 3.2 - player.pitch * 2.5));
+      const reach = Math.max(1.6, Math.min(4.2, 2.8 - player.pitch * 2.2));
       const tx = player.x - Math.sin(player.yaw) * reach;
       const tz = player.z - Math.cos(player.yaw) * reach;
       const ty = getTerrainHeight(tx, tz);
@@ -584,26 +739,26 @@
     }
 
     // ==========================================
-    // 5. 狭い範囲の塹壕掘削処理（1回で0.5mずつ、下限Y = -10.0m）
+    // 6. 塹壕掘削処理（丘陵地でも平原でも蓋なしで 0.5m ずつ掘削）
     // ==========================================
     const digParticles = [];
-    const digPartGeo = new THREE.BoxGeometry(0.22, 0.22, 0.22);
-    const digPartMat = new THREE.MeshLambertMaterial({ color: 0x6b4423 });
+    const digPartGeo = new THREE.DodecahedronGeometry(0.14, 0);
+    const digPartMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.95 });
 
     function spawnDigEffect(x, y, z) {
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < 8; i++) {
         const mesh = new THREE.Mesh(digPartGeo, digPartMat);
         mesh.position.set(
-          x + (Math.random() - 0.5) * 1.1,
+          x + (Math.random() - 0.5) * 0.9,
           y + 0.25,
-          z + (Math.random() - 0.5) * 1.1
+          z + (Math.random() - 0.5) * 0.9
         );
         scene.add(mesh);
         digParticles.push({
           mesh,
-          vx: (Math.random() - 0.5) * 4.5,
-          vy: 3.5 + Math.random() * 3.5,
-          vz: (Math.random() - 0.5) * 4.5,
+          vx: (Math.random() - 0.5) * 4.2,
+          vy: 3.2 + Math.random() * 3.2,
+          vz: (Math.random() - 0.5) * 4.2,
           life: 0.45
         });
       }
@@ -614,13 +769,13 @@
       const centerGx = Math.round(target.x / DIG_CELL_SIZE);
       const centerGz = Math.round(target.z / DIG_CELL_SIZE);
 
-      // 塹壕の幅に合わせて半径1.2m（中心1セル＋隣接する上下左右のみ）の狭い範囲だけを掘る
+      // 狭い塹壕サイズ（中心＋隣接セル）
       const offsets = [
         { dx: 0, dz: 0, weight: 1.0 },
-        { dx: 1, dz: 0, weight: 0.65 },
-        { dx: -1, dz: 0, weight: 0.65 },
-        { dx: 0, dz: 1, weight: 0.65 },
-        { dx: 0, dz: -1, weight: 0.65 }
+        { dx: 1, dz: 0, weight: 0.6 },
+        { dx: -1, dz: 0, weight: 0.6 },
+        { dx: 0, dz: 1, weight: 0.6 },
+        { dx: 0, dz: -1, weight: 0.6 }
       ];
 
       let dugAny = false;
@@ -635,7 +790,6 @@
         const currentDig = getDigDepthAtGrid(gx, gz);
         const currentY = Math.max(MIN_DIG_Y, baseH - currentDig);
 
-        // Y = -10.0m に達している場合はそれ以上掘れない
         if (currentY <= MIN_DIG_Y + 0.001) continue;
 
         const nextY = Math.max(MIN_DIG_Y, currentY - DIG_STEP * off.weight);
@@ -648,6 +802,8 @@
       }
 
       if (dugAny) {
+        // 広域メッシュの「蓋」を即座に引き下げて穴を貫通させる
+        depressBaseTerrainAround(target.x, target.z);
         rebuildLocalTerrainPatch(player.x, player.z, true);
         const newY = getTerrainHeight(target.x, target.z);
         spawnDigEffect(target.x, newY, target.z);
@@ -655,78 +811,116 @@
     }
 
     // ==========================================
-    // 6. FPS塹壕構築オブジェクト設置（崩れ止め木材・土嚢・天幕の支柱・天幕）
+    // 7. FPS陣地資材オブジェクト（立体ディテール＋テクスチャ＋影付き）
     // ==========================================
-    const woodMat = new THREE.MeshLambertMaterial({ color: 0x7c4a21 });
-    const darkWoodMat = new THREE.MeshLambertMaterial({ color: 0x543114 });
-    const sandbagMat = new THREE.MeshLambertMaterial({ color: 0xc2b280 });
-    const tarpMat = new THREE.MeshLambertMaterial({ color: 0x4b5320, side: THREE.DoubleSide });
+    const woodTex = createWoodTexture();
+    const sandbagTex = createSandbagTexture();
+    const tarpTex = createCamoTarpTexture();
+
+    const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.85 });
+    const darkWoodMat = new THREE.MeshStandardMaterial({ map: woodTex, color: 0x8d6e63, roughness: 0.9 });
+    const ropeMat = new THREE.MeshStandardMaterial({ color: 0xd6c7a9, roughness: 0.95 });
+    const sandbagMat = new THREE.MeshStandardMaterial({ map: sandbagTex, roughness: 0.92 });
+    const tarpMat = new THREE.MeshStandardMaterial({
+      map: tarpTex,
+      roughness: 0.78,
+      side: THREE.DoubleSide
+    });
 
     function placeTrenchStructure(type) {
       const target = getTargetPosition();
       const group = new THREE.Group();
       group.position.set(target.x, target.y, target.z);
-      // プレイヤーの向きに合わせて正面を向ける
       group.rotation.y = player.yaw;
 
       if (type === 'revetment') {
-        // 【崩れ止め木材】縦の杭2本 + 横板4枚の土留め壁（幅2.2m, 高さ1.8m）
-        const postGeo = new THREE.CylinderGeometry(0.09, 0.1, 2.1, 6);
-        const leftPost = new THREE.Mesh(postGeo, darkWoodMat);
-        leftPost.position.set(-0.95, 0.9, 0);
-        const rightPost = new THREE.Mesh(postGeo, darkWoodMat);
-        rightPost.position.set(0.95, 0.9, 0);
-        group.add(leftPost, rightPost);
+        // 【崩れ止め木材】丸太杭3本 + 横板5枚 + 控え杭（斜め補強材）
+        const postGeo = new THREE.CylinderGeometry(0.08, 0.095, 2.0, 8);
+        [-0.95, 0, 0.95].forEach((px) => {
+          const post = new THREE.Mesh(postGeo, darkWoodMat);
+          post.position.set(px, 0.9, 0);
+          post.castShadow = true;
+          post.receiveShadow = true;
+          group.add(post);
 
-        const plankGeo = new THREE.BoxGeometry(2.2, 0.34, 0.08);
-        for (let i = 0; i < 4; i++) {
+          // 土留めを支える斜めの控え柱
+          const braceGeo = new THREE.CylinderGeometry(0.05, 0.06, 1.1, 6);
+          const brace = new THREE.Mesh(braceGeo, darkWoodMat);
+          brace.position.set(px, 0.45, -0.35);
+          brace.rotation.x = 0.65;
+          brace.castShadow = true;
+          group.add(brace);
+        });
+
+        const plankGeo = new THREE.BoxGeometry(2.15, 0.28, 0.07);
+        for (let i = 0; i < 5; i++) {
           const plank = new THREE.Mesh(plankGeo, woodMat);
-          plank.position.set(0, 0.25 + i * 0.38, 0.06);
+          plank.position.set(0, 0.2 + i * 0.32, 0.07);
+          plank.castShadow = true;
+          plank.receiveShadow = true;
           group.add(plank);
         }
       } else if (type === 'sandbag') {
-        // 【土嚢】塹壕の縁に積む3段の土嚢バリケード（銃眼風の隙間付き・幅2.2m, 高さ0.85m）
-        const bagGeo = new THREE.BoxGeometry(0.68, 0.24, 0.38);
+        // 【土嚢】角を丸めた立体的土嚢の3段積みバリケード（銃眼スリット付き）
+        const bagGeo = new THREE.BoxGeometry(0.66, 0.22, 0.36);
         for (let row = 0; row < 3; row++) {
-          const count = row === 1 ? 2 : 3; // 中段は少し隙間を空ける
+          const count = row === 1 ? 2 : 3;
           for (let col = 0; col < count; col++) {
             const bag = new THREE.Mesh(bagGeo, sandbagMat);
-            const offsetX = (col - (count - 1) / 2) * 0.72 + (row % 2 === 1 ? 0.1 : 0);
-            bag.position.set(offsetX, 0.12 + row * 0.23, (row % 2) * 0.03);
-            bag.rotation.y = (hash2D(col, row) - 0.5) * 0.08;
+            const offsetX = (col - (count - 1) / 2) * 0.72 + (row === 1 ? (col === 0 ? -0.15 : 0.15) : 0);
+            bag.position.set(offsetX, 0.11 + row * 0.21, (row % 2) * 0.03);
+            bag.rotation.y = (hash2D(col * 3, row * 7) - 0.5) * 0.1;
+            bag.rotation.z = (hash2D(row * 5, col * 2) - 0.5) * 0.04;
+            bag.castShadow = true;
+            bag.receiveShadow = true;
             group.add(bag);
           }
         }
       } else if (type === 'post') {
-        // 【天幕の支柱】高さ2.5mの木製支柱と根元の補強杭
-        const poleGeo = new THREE.CylinderGeometry(0.08, 0.11, 2.5, 8);
+        // 【天幕の支柱】鉄輪補強・ロープ・張り綱ペグ付きの本格木製ポール
+        const poleGeo = new THREE.CylinderGeometry(0.07, 0.095, 2.45, 10);
         const pole = new THREE.Mesh(poleGeo, darkWoodMat);
-        pole.position.set(0, 1.25, 0);
+        pole.position.set(0, 1.22, 0);
+        pole.castShadow = true;
+        pole.receiveShadow = true;
         group.add(pole);
 
-        // 上部のロープ掛け横木
-        const crossGeo = new THREE.CylinderGeometry(0.04, 0.04, 0.45, 6);
-        crossGeo.rotateZ(Math.PI / 2);
-        const cross = new THREE.Mesh(crossGeo, woodMat);
-        cross.position.set(0, 2.38, 0);
-        group.add(cross);
+        // 先端のピン＆ロープ結び目
+        const capGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.12, 10);
+        const cap = new THREE.Mesh(capGeo, ropeMat);
+        cap.position.set(0, 2.38, 0);
+        group.add(cap);
+
+        // 斜めに張られた張り綱（ガイロープ）と地面のペグ
+        const ropeGeo = new THREE.CylinderGeometry(0.015, 0.015, 2.6, 5);
+        const rope = new THREE.Mesh(ropeGeo, ropeMat);
+        rope.position.set(0, 1.2, 0.52);
+        rope.rotation.x = -0.42;
+        group.add(rope);
+
+        const pegGeo = new THREE.CylinderGeometry(0.03, 0.01, 0.35, 6);
+        const peg = new THREE.Mesh(pegGeo, darkWoodMat);
+        peg.position.set(0, 0.12, 1.05);
+        peg.rotation.x = 0.3;
+        group.add(peg);
       } else if (type === 'tarp') {
-        // 【天幕】塹壕の上を覆う迷彩オリーブドラブの天幕シート（地上高 2.25m、幅3.0m × 奥行2.6m）
-        const tarpGeo = new THREE.PlaneGeometry(3.0, 2.6, 6, 4);
+        // 【天幕】ハトメ金具とたるみを持つ迷彩防水タープ（地上高 2.25m）
+        const tarpGeo = new THREE.PlaneGeometry(3.0, 2.6, 10, 8);
         tarpGeo.rotateX(-Math.PI / 2);
 
-        // 布のたるみを表現
         const tPos = tarpGeo.attributes.position;
         for (let i = 0; i < tPos.count; i++) {
           const px = tPos.getX(i);
           const pz = tPos.getZ(i);
-          const sag = -0.14 * (1 - (px * px) / 2.25) * (1 - (pz * pz) / 1.69);
+          const sag = -0.16 * (1 - (px * px) / 2.25) * (1 - (pz * pz) / 1.69);
           tPos.setY(i, sag);
         }
         tarpGeo.computeVertexNormals();
 
         const tarpMesh = new THREE.Mesh(tarpGeo, tarpMat);
         tarpMesh.position.set(0, 2.25, 0);
+        tarpMesh.castShadow = true;
+        tarpMesh.receiveShadow = true;
         group.add(tarpMesh);
       }
 
@@ -734,7 +928,7 @@
     }
 
     // ==========================================
-    // 7. 森の木々・山岳の岩の自動配置
+    // 8. 森の木々・山岳の岩・草原の草むら配置
     // ==========================================
     function createWorldProps() {
       const treePositions = [];
@@ -743,7 +937,7 @@
       // 平野に点在するまばらな木
       for (let i = 0; i < 420; i++) {
         const angle = hash2D(i, 1.1) * Math.PI * 2;
-        const r = 130 + Math.sqrt(hash2D(i, 2.2)) * (PLAINS_RADIUS - 180);
+        const r = 90 + Math.sqrt(hash2D(i, 2.2)) * (PLAINS_RADIUS - 140);
         const x = Math.cos(angle) * r;
         const z = Math.sin(angle) * r;
         const y = getBaseTerrainHeight(x, z);
@@ -779,17 +973,19 @@
         }
       }
 
-      const trunkGeo = new THREE.CylinderGeometry(0.45, 0.7, 4.5, 6);
+      const trunkGeo = new THREE.CylinderGeometry(0.38, 0.65, 4.5, 7);
       trunkGeo.translate(0, 2.25, 0);
-      const trunkMat = new THREE.MeshLambertMaterial({ color: 0x5c4033 });
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 });
 
-      const leavesGeo = new THREE.ConeGeometry(2.8, 7.5, 7);
+      const leavesGeo = new THREE.ConeGeometry(2.7, 7.5, 8);
       leavesGeo.translate(0, 7.2, 0);
-      const leavesMat = new THREE.MeshLambertMaterial({ color: 0x1b5e20 });
+      const leavesMat = new THREE.MeshStandardMaterial({ color: 0x236b27, roughness: 0.85 });
 
       const count = treePositions.length;
       const trunkInst = new THREE.InstancedMesh(trunkGeo, trunkMat, count);
       const leavesInst = new THREE.InstancedMesh(leavesGeo, leavesMat, count);
+      trunkInst.castShadow = true;
+      leavesInst.castShadow = true;
 
       const dummy = new THREE.Object3D();
       const leafColor = new THREE.Color();
@@ -805,9 +1001,9 @@
         leavesInst.setMatrixAt(i, dummy.matrix);
 
         if (t.isPine) {
-          leafColor.setRGB(0.08, 0.28 + hash2D(i, 4.4) * 0.1, 0.14);
+          leafColor.setRGB(0.12, 0.34 + hash2D(i, 4.4) * 0.1, 0.18);
         } else {
-          leafColor.setRGB(0.14, 0.42 + hash2D(i, 5.5) * 0.18, 0.16);
+          leafColor.setRGB(0.20, 0.50 + hash2D(i, 5.5) * 0.18, 0.22);
         }
         leavesInst.setColorAt(i, leafColor);
       }
@@ -816,7 +1012,7 @@
       scene.add(leavesInst);
 
       const rockGeo = new THREE.DodecahedronGeometry(2.2, 0);
-      const rockMat = new THREE.MeshLambertMaterial({ color: 0x64748b });
+      const rockMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.92 });
       const rockInst = new THREE.InstancedMesh(rockGeo, rockMat, rockPositions.length);
       for (let i = 0; i < rockPositions.length; i++) {
         const rk = rockPositions[i];
@@ -832,14 +1028,14 @@
     createWorldProps();
 
     // ==========================================
-    // 8. プレイヤー移動・物理・入力制御
+    // 9. プレイヤー移動・物理・入力制御（現実的なFPS歩兵速度）
     // ==========================================
     const player = {
       x: 0,
       y: getTerrainHeight(0, 0),
       z: 0,
       vy: 0,
-      eyeHeight: 1.75, // FPS視点の標準的な目の高さ（1.75m）
+      eyeHeight: 1.7,
       yaw: 0,
       pitch: 0,
       onGround: true,
@@ -869,7 +1065,6 @@
       if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') setDash(false);
     });
 
-    // 建築スロットボタンのイベント登録
     document.querySelectorAll('.build-btn').forEach((btn) => {
       const type = btn.getAttribute('data-build');
       btn.addEventListener('click', (e) => {
@@ -1021,7 +1216,7 @@
     });
 
     function rotateCamera(dx, dy) {
-      const sensitivity = 0.0042;
+      const sensitivity = 0.004;
       player.yaw -= dx * sensitivity;
       player.pitch -= dy * sensitivity;
       const maxPitch = Math.PI / 2 - 0.08;
@@ -1060,7 +1255,7 @@
 
     function triggerJump() {
       if (player.onGround) {
-        player.vy = 13.5;
+        player.vy = 9.2;
         player.onGround = false;
       }
     }
@@ -1076,7 +1271,7 @@
     }, { passive: false });
 
     // ==========================================
-    // 9. HUD & ミニマップ更新
+    // 10. HUD & ミニマップ更新
     // ==========================================
     const zoneBadge = document.getElementById('zone-badge');
     const coordText = document.getElementById('coord-text');
@@ -1089,13 +1284,13 @@
       const dist = Math.hypot(player.x, player.z);
       coordText.textContent = `X: ${Math.round(player.x)} / Z: ${Math.round(player.z)}`;
       altText.textContent = `足元標高 (Y): ${player.y.toFixed(1)} m`;
-      targetAltText.textContent = `照準地面 Y: ${target.y.toFixed(1)} m (下限 -10m)`;
+      targetAltText.textContent = `照準地面 Y: ${target.y.toFixed(1)} m (下限 -10.0m)`;
 
       if (dist < PLAINS_RADIUS) {
         zoneBadge.textContent = '平野・丘陵エリア (4000×4000)';
         zoneBadge.style.background = '#4ade80';
         zoneBadge.style.color = '#052e16';
-        scene.fog.density = 0.00052;
+        scene.fog.density = 0.00058;
       } else if (dist < FOREST_RADIUS) {
         zoneBadge.textContent = '大森林エリア (+2500帯)';
         zoneBadge.style.background = '#15803d';
@@ -1105,7 +1300,7 @@
         zoneBadge.textContent = '険しい山岳エリア';
         zoneBadge.style.background = '#cbd5e1';
         zoneBadge.style.color = '#0f172a';
-        scene.fog.density = 0.00062;
+        scene.fog.density = 0.00065;
       }
 
       const w = minimapCanvas.width;
@@ -1154,7 +1349,7 @@
     }
 
     // ==========================================
-    // 10. メインアニメーションループ
+    // 11. メインアニメーションループ
     // ==========================================
     const clock = new THREE.Clock();
 
@@ -1176,8 +1371,8 @@
         moveRight /= inputLen;
       }
 
-      // FPS歩行・ダッシュ速度
-      const speed = player.isDashing ? 48.0 : 12.0;
+      // FPS歩兵のリアルな移動速度（通常歩行 4.5m/s、ダッシュ 8.5m/s）
+      const speed = player.isDashing ? 8.5 : 4.5;
 
       const sinY = Math.sin(player.yaw);
       const cosY = Math.cos(player.yaw);
@@ -1195,8 +1390,7 @@
         const stepDist = Math.hypot(nextX - player.x, nextZ - player.z);
         const slope = stepDist > 0.001 ? (nextGround - currentGround) / stepDist : 0;
 
-        // 塹壕の壁を無理やりよじ登れないように勾配を判定（ジャンプで乗り越え可能）
-        if (slope < 1.65 || !player.onGround) {
+        if (slope < 1.85 || !player.onGround) {
           player.x = nextX;
           player.z = nextZ;
         }
@@ -1207,7 +1401,7 @@
 
       // 重力と地面接地判定
       const groundHeight = getTerrainHeight(player.x, player.z);
-      player.vy -= 36.0 * dt;
+      player.vy -= 26.0 * dt;
       player.y += player.vy * dt;
 
       if (player.y <= groundHeight) {
@@ -1215,6 +1409,10 @@
         player.vy = 0;
         player.onGround = true;
       }
+
+      // 太陽光シャドウカメラをプレイヤー周辺に追従させる
+      dirLight.position.set(player.x + 80, player.y + 150, player.z + 60);
+      dirLight.target.position.set(player.x, player.y, player.z);
 
       // 照準ターゲットリングの位置更新
       const target = getTargetPosition();
