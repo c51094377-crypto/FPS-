@@ -1,224 +1,845 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <title>3D 掘削 & 地下水システム</title>
-    <style>
-        body {
-            margin: 0;
-            overflow: hidden;
-            background: #000;
-            font-family: sans-serif;
-            user-select: none;
-        }
-        #ui {
-            position: absolute;
-            top: 15px;
-            left: 15px;
-            background: rgba(0, 0, 0, 0.75);
-            color: #fff;
-            padding: 12px 18px;
-            border-radius: 8px;
-            pointer-events: none;
-            z-index: 10;
-        }
-        h1 { font-size: 16px; margin: 0 0 6px 0; color: #4df; }
-        p { font-size: 12px; margin: 4px 0; color: #ccc; }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D 広大フィールド探索（平野・森・山岳）</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #87ceeb;
+      font-family: 'Segoe UI', 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
+    }
+    #canvas-container {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+    }
+
+    /* HUD 共通 */
+    .hud-panel {
+      position: absolute;
+      z-index: 10;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(6px);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+      padding: 10px 14px;
+      pointer-events: none;
+    }
+
+    /* 左上ステータス */
+    #status-panel {
+      top: 16px;
+      left: 16px;
+      min-width: 210px;
+    }
+    #zone-badge {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+      background: #22c55e;
+      color: #052e16;
+    }
+    .stat-row {
+      font-size: 13px;
+      line-height: 1.5;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 右上ミニマップ */
+    #minimap-wrapper {
+      top: 16px;
+      right: 16px;
+      padding: 8px;
+      text-align: center;
+    }
+    #minimap {
+      display: block;
+      width: 140px;
+      height: 140px;
+      border-radius: 8px;
+      background: #0f172a;
+    }
+    #minimap-label {
+      font-size: 11px;
+      color: #cbd5e1;
+      margin-top: 4px;
+    }
+
+    /* 左下バーチャルジョイスティック */
+    #joystick-zone {
+      position: absolute;
+      bottom: 28px;
+      left: 28px;
+      width: 130px;
+      height: 130px;
+      z-index: 20;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.16);
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #joystick-knob {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.85);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      transform: translate(0px, 0px);
+      transition: transform 0.05s linear;
+    }
+
+    /* 右下アクションボタン */
+    #action-buttons {
+      position: absolute;
+      bottom: 28px;
+      right: 28px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .action-btn {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      background: rgba(15, 23, 42, 0.65);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+    .action-btn:active, .action-btn.active {
+      background: rgba(56, 189, 248, 0.85);
+      color: #0f172a;
+      border-color: #fff;
+    }
+
+    /* 操作ガイド */
+    #help-tip {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.9);
+      background: rgba(15, 23, 42, 0.55);
+      padding: 6px 14px;
+      border-radius: 999px;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 600px) {
+      #minimap { width: 104px; height: 104px; }
+      #joystick-zone { width: 112px; height: 112px; bottom: 20px; left: 20px; }
+      #joystick-knob { width: 46px; height: 46px; }
+      .action-btn { width: 62px; height: 62px; font-size: 12px; }
+      #help-tip { display: none; }
+    }
+  </style>
 </head>
 <body>
+  <div id="canvas-container"></div>
 
-    <div id="ui">
-        <h1>3D 採掘 & 地下水シミュレーター</h1>
-        <p>・左クリック：ブロックを掘削する</p>
-        <p>・右クリック＋ドラッグ：視点回転</p>
-        <p>・ホイール：ズームイン / アウト</p>
-        <p style="color: #ff9; margin-top: 8px;">※深度200（基準より下）に達すると水が出現します</p>
-    </div>
+  <!-- 左上：現在地・エリア表示 -->
+  <div id="status-panel" class="hud-panel">
+    <div id="zone-badge">平野・丘陵エリア</div>
+    <div class="stat-row" id="coord-text">X: 0 / Z: 0</div>
+    <div class="stat-row" id="alt-text">標高: 0 m</div>
+    <div class="stat-row" id="dist-text">中心からの距離: 0 m</div>
+  </div>
 
-    <!-- Three.js CDN -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script>
-        // シーン、カメラ、レンダラーの初期化
-        const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x1a1a24);
+  <!-- 右上：全体ミニマップ -->
+  <div id="minimap-wrapper" class="hud-panel">
+    <canvas id="minimap" width="140" height="140"></canvas>
+    <div id="minimap-label">緑:平野 / 深緑:森 / 灰白:山</div>
+  </div>
 
-        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
-        camera.position.set(0, 25, 25);
+  <!-- 左下：ジョイスティック -->
+  <div id="joystick-zone">
+    <div id="joystick-knob"></div>
+  </div>
 
-        const renderer = new THREE.WebGLRenderer({ antialias: true });
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.shadowMap.enabled = true;
-        document.body.appendChild(renderer.domElement);
+  <!-- 右下：ダッシュ・ジャンプ -->
+  <div id="action-buttons">
+    <button id="btn-dash" class="action-btn">ダッシュ</button>
+    <button id="btn-jump" class="action-btn">ジャンプ</button>
+  </div>
 
-        // ライト設定
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
-        scene.add(ambientLight);
+  <div id="help-tip">画面ドラッグで視点回転 ／ 左スティック or WASDで移動</div>
 
-        const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
-        dirLight.position.set(20, 40, 20);
-        dirLight.castShadow = true;
-        scene.add(dirLight);
+  <!-- Three.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    // ==========================================
+    // 1. マップ設定（平野4000x4000 → 森+2500 → 山岳）
+    // ==========================================
+    const PLAINS_RADIUS = 2000;   // 中心から半径2000（直径4000x4000）が平野・丘陵地
+    const FOREST_RADIUS = 4500;   // 平野を抜けてさらに2500（半径2000〜4500）が森
+    const WORLD_MAX_RADIUS = 6200;// それ以上（半径4500〜6200）が険しい山岳地帯
 
-        // マップ設定 (グリッドサイズ)
-        const MAP_SIZE_X = 15;
-        const MAP_SIZE_Z = 15;
-        const MAX_HEIGHT = 10; // 縦方向のブロック数
-        
-        // 基準面から深さ200を表現するための設定（ここではブロックのレイヤーインデックスで管理）
-        // 表面から数えて一定の深さ（例: 下から2番目のレイヤー）を水層に設定
-        const WATER_LAYER = 2; 
+    // 決定論的な擬似ノイズ関数（丘や山の起伏を生成）
+    function hash2D(x, z) {
+      const n = Math.sin(x * 127.1 + z * 311.7) * 43758.5453123;
+      return n - Math.floor(n);
+    }
 
-        // ブロック管理用配列
-        let blocks = [];
+    function valueNoise(x, z) {
+      const ix = Math.floor(x);
+      const iz = Math.floor(z);
+      const fx = x - ix;
+      const fz = z - iz;
+      const ux = fx * fx * (3.0 - 2.0 * fx);
+      const uz = fz * fz * (3.0 - 2.0 * fz);
 
-        // マテリアル定義
-        const grassMat = new THREE.MeshLambertMaterial({ color: 0x3b83bd }); // 表面（草地風）
-        const dirtMat = new THREE.MeshLambertMaterial({ color: 0x8b5a2b });  // 土
-        const waterMat = new THREE.MeshStandardMaterial({ 
-            color: 0x1e90ff, 
-            transparent: true, 
-            opacity: 0.7, 
-            roughness: 0.1 
-        });
+      const a = hash2D(ix, iz);
+      const b = hash2D(ix + 1, iz);
+      const c = hash2D(ix, iz + 1);
+      const d = hash2D(ix + 1, iz + 1);
 
-        const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+      return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+    }
 
-        // ボクセル（ブロック）の生成
-        for (let x = 0; x < MAP_SIZE_X; x++) {
-            blocks[x] = [];
-            for (let z = 0; z < MAP_SIZE_Z; z++) {
-                blocks[x][z] = [];
-                for (let y = 0; y < MAX_HEIGHT; y++) {
-                    // 最上部は草、それ以外は土
-                    let mat = (y === MAX_HEIGHT - 1) ? grassMat : dirtMat;
-                    
-                    const mesh = new THREE.Mesh(boxGeo, mat);
-                    mesh.position.set(
-                        x - MAP_SIZE_X / 2 + 0.5,
-                        y,
-                        z - MAP_SIZE_Z / 2 + 0.5
-                    );
-                    mesh.castShadow = true;
-                    mesh.receiveShadow = true;
+    function fbm(x, z, octaves = 4) {
+      let value = 0;
+      let amp = 0.5;
+      let freq = 1.0;
+      for (let i = 0; i < octaves; i++) {
+        value += amp * valueNoise(x * freq, z * freq);
+        freq *= 2.03;
+        amp *= 0.5;
+      }
+      return value;
+    }
 
-                    // 独自のメタデータを付与
-                    mesh.userData = { gridX: x, gridZ: z, gridY: y, active: true };
-                    
-                    scene.add(mesh);
-                    blocks[x][z][y] = mesh;
-                }
-            }
+    // 任意の (x, z) 座標における地面の高さ（標高）を計算
+    function getTerrainHeight(x, z) {
+      const dist = Math.hypot(x, z);
+
+      // スタート地点付近（半径80m以内）は歩きやすいように平坦に近づける
+      const spawnFlatten = Math.min(1.0, Math.max(0.0, (dist - 30) / 90));
+
+      // 基本の丘陵ノイズ（平野のゆるやかな起伏＋点在する丘）
+      const rollingHills = (fbm(x * 0.0012, z * 0.0012, 4) - 0.35) * 48;
+      const mediumBumps = (fbm(x * 0.0045 + 11.3, z * 0.0045 - 7.1, 3) - 0.5) * 14;
+      let height = (rollingHills + mediumBumps) * spawnFlatten;
+
+      // 森エリア（2000〜4500）に入ると少しずつ地形がうねり始める
+      if (dist > PLAINS_RADIUS) {
+        const forestFactor = Math.min(1.0, (dist - PLAINS_RADIUS) / 2500);
+        const forestUndulation = (fbm(x * 0.002 + 40, z * 0.002 + 40, 4) - 0.3) * 90;
+        height += forestFactor * forestUndulation;
+      }
+
+      // 山岳エリア（4500以上）に入ると一気に急峻な山々がそびえ立つ
+      if (dist > FOREST_RADIUS) {
+        const mDist = dist - FOREST_RADIUS;
+        const mountainBase = Math.pow(mDist / 220, 1.55) * 38;
+        const mountainRidges = fbm(x * 0.0025 - 25, z * 0.0025 + 18, 5) * (mDist * 0.48);
+        height += mountainBase + mountainRidges;
+      }
+
+      return height;
+    }
+
+    // ==========================================
+    // 2. Three.js シーン・カメラ・ライティング初期化
+    // ==========================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x87ceeb);
+    scene.fog = new THREE.FogExp2(0x9bd4f5, 0.00058);
+
+    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.5, 2600);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    container.appendChild(renderer.domElement);
+
+    // 環境光＋太陽光
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x3f6212, 0.78);
+    hemiLight.position.set(0, 500, 0);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.85);
+    dirLight.position.set(600, 1100, 400);
+    scene.add(dirLight);
+
+    // ==========================================
+    // 3. 広大な3D地形メッシュの生成（12400 x 12400）
+    // ==========================================
+    const TERRAIN_SIZE = WORLD_MAX_RADIUS * 2;
+    const SEGMENTS = 280; // 処理負荷と地形滑らかさのバランス
+    const terrainGeo = new THREE.PlaneGeometry(TERRAIN_SIZE, TERRAIN_SIZE, SEGMENTS, SEGMENTS);
+    terrainGeo.rotateX(-Math.PI / 2);
+
+    const posAttr = terrainGeo.attributes.position;
+    const colors = [];
+    const color = new THREE.Color();
+
+    for (let i = 0; i < posAttr.count; i++) {
+      const vx = posAttr.getX(i);
+      const vz = posAttr.getZ(i);
+      const vy = getTerrainHeight(vx, vz);
+      posAttr.setY(i, vy);
+
+      const dist = Math.hypot(vx, vz);
+
+      // エリアと標高に応じた地形カラーリング
+      if (dist < PLAINS_RADIUS) {
+        // 平野・丘陵エリア：明るい草原と丘の黄緑色
+        const hillRatio = Math.min(1, Math.max(0, vy / 35));
+        color.setRGB(
+          0.34 + hillRatio * 0.14,
+          0.66 - hillRatio * 0.06,
+          0.22 + hillRatio * 0.05
+        );
+      } else if (dist < FOREST_RADIUS) {
+        // 森エリア：深い森林のモスグリーン〜ダークグリーン
+        const blend = Math.min(1, (dist - PLAINS_RADIUS) / 400);
+        const shade = 0.85 + hash2D(vx * 0.1, vz * 0.1) * 0.25;
+        const r = THREE.MathUtils.lerp(0.36, 0.14, blend) * shade;
+        const g = THREE.MathUtils.lerp(0.64, 0.38, blend) * shade;
+        const b = THREE.MathUtils.lerp(0.22, 0.15, blend) * shade;
+        color.setRGB(r, g, b);
+      } else {
+        // 山岳エリア：岩肌（グレー・茶褐色）から山頂の雪（白）へ
+        if (vy > 360) {
+          color.setRGB(0.94, 0.96, 0.99); // 雪化粧
+        } else if (vy > 190) {
+          const rockMix = (vy - 190) / 170;
+          color.setRGB(
+            THREE.MathUtils.lerp(0.42, 0.62, rockMix),
+            THREE.MathUtils.lerp(0.39, 0.60, rockMix),
+            THREE.MathUtils.lerp(0.36, 0.62, rockMix)
+          );
+        } else {
+          color.setRGB(0.24, 0.36, 0.20); // 山麓の針葉樹帯
         }
+      }
+      colors.push(color.r, color.g, color.b);
+    }
 
-        // レイキャスト（クリック判定用）
-        const raycaster = new THREE.Raycaster();
-        const mouse = new THREE.Vector2();
+    terrainGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    terrainGeo.computeVertexNormals();
 
-        // 掘削処理
-        window.addEventListener('mousedown', (e) => {
-            if (e.button !== 0) return; // 左クリックのみ
+    const terrainMat = new THREE.MeshLambertMaterial({
+      vertexColors: true,
+      flatShading: false
+    });
+    const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
+    scene.add(terrainMesh);
 
-            mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
-            mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    // ==========================================
+    // 4. 森の木々・丘の目印オブジェクトの自動配置（InstancedMeshで高速描画）
+    // ==========================================
+    function createWorldProps() {
+      const treePositions = [];
+      const rockPositions = [];
 
-            raycaster.setFromCamera(mouse, camera);
+      // 平野に点在するまばらな木（約450本）
+      for (let i = 0; i < 450; i++) {
+        const angle = hash2D(i, 1.1) * Math.PI * 2;
+        const r = 120 + Math.sqrt(hash2D(i, 2.2)) * (PLAINS_RADIUS - 180);
+        const x = Math.cos(angle) * r;
+        const z = Math.sin(angle) * r;
+        const y = getTerrainHeight(x, z);
+        const scale = 0.9 + hash2D(i, 3.3) * 0.9;
+        treePositions.push({ x, y, z, scale, isPine: false });
+      }
 
-            // アクティブなブロックのみを対象に判定
-            let activeMeshes = [];
-            for (let x = 0; x < MAP_SIZE_X; x++) {
-                for (let z = 0; z < MAP_SIZE_Z; z++) {
-                    for (let y = 0; y < MAX_HEIGHT; y++) {
-                        if (blocks[x][z][y] && blocks[x][z][y].userData.active) {
-                            activeMeshes.push(blocks[x][z][y]);
-                        }
-                    }
-                }
-            }
+      // 森エリア（半径2000〜4500）の密集した大森林（約5,500本）
+      for (let i = 0; i < 5500; i++) {
+        const angle = hash2D(i, 10.5) * Math.PI * 2;
+        // 面積比に合わせて均一に分布
+        const rMin2 = PLAINS_RADIUS * PLAINS_RADIUS;
+        const rMax2 = FOREST_RADIUS * FOREST_RADIUS;
+        const r = Math.sqrt(rMin2 + hash2D(i, 20.7) * (rMax2 - rMin2));
+        const x = Math.cos(angle) * r;
+        const z = Math.sin(angle) * r;
+        const y = getTerrainHeight(x, z);
+        const scale = 1.2 + hash2D(i, 30.9) * 1.4;
+        treePositions.push({ x, y, z, scale, isPine: r > 3300 });
+      }
 
-            const intersects = raycaster.intersectObjects(activeMeshes);
-
-            if (intersects.length > 0) {
-                const hit = intersects[0].object;
-                const { gridX, gridZ, gridY } = hit.userData;
-
-                // ブロックを非表示（掘削）にする
-                hit.userData.active = false;
-                scene.remove(hit);
-
-                // もし「水層（設定した深さ）」まで掘り下げたら、その場所に水ブロックを出現させる
-                if (gridY <= WATER_LAYER) {
-                    const waterMesh = new THREE.Mesh(boxGeo, waterMat);
-                    waterMesh.position.copy(hit.position);
-                    waterMesh.userData = { isWater: true };
-                    scene.add(waterMesh);
-                }
-            }
-        });
-
-        // カメラ操作（簡易オービットコントロール）
-        let isDragging = false;
-        let previousMousePosition = { x: 0, y: 0 };
-        let cameraAngleX = 0;
-        let cameraAngleY = Math.PI / 4;
-        let cameraDistance = 35;
-
-        window.addEventListener('mousedown', (e) => {
-            if (e.button === 2) { // 右クリック
-                isDragging = true;
-            }
-        });
-
-        window.addEventListener('mousemove', (e) => {
-            if (!isDragging) return;
-
-            const deltaX = e.clientX - previousMousePosition.x;
-            const deltaY = e.clientY - previousMousePosition.y;
-
-            cameraAngleX -= deltaX * 0.005;
-            cameraAngleY = Math.min(Math.max(0.1, cameraAngleY - deltaY * 0.005), Math.PI / 2 - 0.05);
-
-            updateCameraPosition();
-
-            previousMousePosition = { x: e.clientX, y: e.clientY };
-        });
-
-        window.addEventListener('mouseup', (e) => {
-            if (e.button === 2) isDragging = false;
-        });
-
-        window.addEventListener('contextmenu', (e) => e.preventDefault()); // 右クリックメニュー抑制
-
-        window.addEventListener('wheel', (e) => {
-            cameraDistance = Math.min(Math.max(10, cameraDistance + e.deltaY * 0.05), 60);
-            updateCameraPosition();
-        });
-
-        function updateCameraPosition() {
-            camera.position.x = cameraDistance * Math.sin(cameraAngleY) * sinWithAngle(cameraAngleX);
-            camera.position.z = cameraDistance * Math.sin(cameraAngleY) * cosWithAngle(cameraAngleX);
-            camera.position.y = cameraDistance * Math.cos(cameraAngleY);
-            camera.lookAt(0, 2, 0);
+      // 山麓〜中腹（半径4400〜5300）の針葉樹と巨岩（約1,600個）
+      for (let i = 0; i < 1600; i++) {
+        const angle = hash2D(i, 50.1) * Math.PI * 2;
+        const r = 4400 + hash2D(i, 60.2) * 950;
+        const x = Math.cos(angle) * r;
+        const z = Math.sin(angle) * r;
+        const y = getTerrainHeight(x, z);
+        const scale = 1.0 + hash2D(i, 70.3) * 1.8;
+        if (y < 260 && i % 2 === 0) {
+          treePositions.push({ x, y, z, scale, isPine: true });
+        } else {
+          rockPositions.push({ x, y, z, scale: scale * 2.4 });
         }
+      }
 
-        function sinWithAngle(a) { return Math.sin(a); }
-        function cosWithAngle(a) { return Math.cos(a); }
+      // 幹と葉のInstancedMesh生成
+      const trunkGeo = new THREE.CylinderGeometry(0.45, 0.7, 4.5, 6);
+      trunkGeo.translate(0, 2.25, 0);
+      const trunkMat = new THREE.MeshLambertMaterial({ color: 0x5c4033 });
 
-        updateCameraPosition();
+      const leavesGeo = new THREE.ConeGeometry(2.8, 7.5, 7);
+      leavesGeo.translate(0, 7.2, 0);
+      const leavesMat = new THREE.MeshLambertMaterial({ color: 0x1b5e20 });
 
-        // アニメーションループ
-        function animate() {
-            requestAnimationFrame(animate);
-            renderer.render(scene, camera);
+      const count = treePositions.length;
+      const trunkInst = new THREE.InstancedMesh(trunkGeo, trunkMat, count);
+      const leavesInst = new THREE.InstancedMesh(leavesGeo, leavesMat, count);
+
+      const dummy = new THREE.Object3D();
+      const leafColor = new THREE.Color();
+
+      for (let i = 0; i < count; i++) {
+        const t = treePositions[i];
+        dummy.position.set(t.x, t.y - 0.3, t.z);
+        dummy.rotation.y = hash2D(i, 99.1) * Math.PI * 2;
+        dummy.scale.set(t.scale, t.scale, t.scale);
+        dummy.updateMatrix();
+
+        trunkInst.setMatrixAt(i, dummy.matrix);
+        leavesInst.setMatrixAt(i, dummy.matrix);
+
+        if (t.isPine) {
+          leafColor.setRGB(0.08, 0.28 + hash2D(i, 4.4) * 0.1, 0.14);
+        } else {
+          leafColor.setRGB(0.14, 0.42 + hash2D(i, 5.5) * 0.18, 0.16);
         }
-        animate();
+        leavesInst.setColorAt(i, leafColor);
+      }
 
-        // ウィンドウリサイズ対応
-        window.addEventListener('resize', () => {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-        });
-    </script>
+      scene.add(trunkInst);
+      scene.add(leavesInst);
+
+      // 山岳の岩オブジェクト
+      const rockGeo = new THREE.DodecahedronGeometry(2.2, 0);
+      const rockMat = new THREE.MeshLambertMaterial({ color: 0x64748b });
+      const rockInst = new THREE.InstancedMesh(rockGeo, rockMat, rockPositions.length);
+      for (let i = 0; i < rockPositions.length; i++) {
+        const rk = rockPositions[i];
+        dummy.position.set(rk.x, rk.y + 0.5, rk.z);
+        dummy.rotation.set(hash2D(i, 1.2) * 3, hash2D(i, 2.3) * 3, 0);
+        dummy.scale.set(rk.scale, rk.scale * 0.75, rk.scale);
+        dummy.updateMatrix();
+        rockInst.setMatrixAt(i, dummy.matrix);
+      }
+      scene.add(rockInst);
+
+      // スタート地点（原点 0,0）の小さな石碑モニュメント
+      const monumentGeo = new THREE.CylinderGeometry(1.2, 1.8, 5, 8);
+      const monumentMat = new THREE.MeshLambertMaterial({ color: 0xe2e8f0 });
+      const monument = new THREE.Mesh(monumentGeo, monumentMat);
+      monument.position.set(0, getTerrainHeight(0, 0) + 2.5, -12);
+      scene.add(monument);
+    }
+
+    createWorldProps();
+
+    // ==========================================
+    // 5. プレイヤー移動・物理・視点操作ロジック
+    // ==========================================
+    const player = {
+      x: 0,
+      y: getTerrainHeight(0, 0),
+      z: 0,
+      vy: 0,
+      eyeHeight: 2.2,
+      yaw: 0,
+      pitch: 0,
+      onGround: true,
+      isDashing: false
+    };
+
+    // 入力状態
+    const input = {
+      joyX: 0,
+      joyY: 0,
+      keys: {}
+    };
+
+    // キーボード操作対応
+    window.addEventListener('keydown', (e) => {
+      input.keys[e.code] = true;
+      if (e.code === 'Space') triggerJump();
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') setDash(true);
+    });
+    window.addEventListener('keyup', (e) => {
+      input.keys[e.code] = false;
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') setDash(false);
+    });
+
+    // バーチャルジョイスティック操作（マルチタッチ対応）
+    const joyZone = document.getElementById('joystick-zone');
+    const joyKnob = document.getElementById('joystick-knob');
+    let joyTouchId = null;
+
+    function updateJoystick(clientX, clientY) {
+      const rect = joyZone.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      const maxRadius = rect.width / 2 - 20;
+
+      let dx = clientX - centerX;
+      let dy = clientY - centerY;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist > maxRadius) {
+        dx = (dx / dist) * maxRadius;
+        dy = (dy / dist) * maxRadius;
+      }
+
+      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      input.joyX = dx / maxRadius;
+      input.joyY = dy / maxRadius;
+    }
+
+    function resetJoystick() {
+      joyTouchId = null;
+      joyKnob.style.transform = 'translate(0px, 0px)';
+      input.joyX = 0;
+      input.joyY = 0;
+    }
+
+    joyZone.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (joyTouchId === null) {
+        const t = e.changedTouches[0];
+        joyTouchId = t.identifier;
+        updateJoystick(t.clientX, t.clientY);
+      }
+    }, { passive: false });
+
+    joyZone.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (t.identifier === joyTouchId) {
+          updateJoystick(t.clientX, t.clientY);
+          break;
+        }
+      }
+    }, { passive: false });
+
+    joyZone.addEventListener('touchend', (e) => {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === joyTouchId) {
+          resetJoystick();
+          break;
+        }
+      }
+    });
+    joyZone.addEventListener('touchcancel', resetJoystick);
+
+    // マウスでのジョイスティック操作も許可
+    let joyMouseDown = false;
+    joyZone.addEventListener('mousedown', (e) => {
+      e.stopPropagation();
+      joyMouseDown = true;
+      updateJoystick(e.clientX, e.clientY);
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (joyMouseDown) updateJoystick(e.clientX, e.clientY);
+    });
+    window.addEventListener('mouseup', () => {
+      if (joyMouseDown) {
+        joyMouseDown = false;
+        resetJoystick();
+      }
+    });
+
+    // 画面ドラッグでの視点回転（マルチタッチ対応）
+    let lookTouchId = null;
+    let lastLookX = 0;
+    let lastLookY = 0;
+    let isMouseLooking = false;
+
+    const canvasEl = renderer.domElement;
+
+    canvasEl.addEventListener('touchstart', (e) => {
+      if (lookTouchId === null) {
+        const t = e.changedTouches[0];
+        lookTouchId = t.identifier;
+        lastLookX = t.clientX;
+        lastLookY = t.clientY;
+      }
+    }, { passive: true });
+
+    canvasEl.addEventListener('touchmove', (e) => {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (t.identifier === lookTouchId) {
+          const dx = t.clientX - lastLookX;
+          const dy = t.clientY - lastLookY;
+          lastLookX = t.clientX;
+          lastLookY = t.clientY;
+          rotateCamera(dx, dy);
+          break;
+        }
+      }
+    }, { passive: true });
+
+    canvasEl.addEventListener('touchend', (e) => {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === lookTouchId) {
+          lookTouchId = null;
+          break;
+        }
+      }
+    });
+
+    canvasEl.addEventListener('mousedown', (e) => {
+      isMouseLooking = true;
+      lastLookX = e.clientX;
+      lastLookY = e.clientY;
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!isMouseLooking) return;
+      const dx = e.clientX - lastLookX;
+      const dy = e.clientY - lastLookY;
+      lastLookX = e.clientX;
+      lastLookY = e.clientY;
+      rotateCamera(dx, dy);
+    });
+    window.addEventListener('mouseup', () => {
+      isMouseLooking = false;
+    });
+
+    function rotateCamera(dx, dy) {
+      const sensitivity = 0.0042;
+      player.yaw -= dx * sensitivity;
+      player.pitch -= dy * sensitivity;
+      const maxPitch = Math.PI / 2 - 0.08;
+      player.pitch = Math.max(-maxPitch, Math.min(maxPitch, player.pitch));
+    }
+
+    // ダッシュ＆ジャンプボタン
+    const btnDash = document.getElementById('btn-dash');
+    const btnJump = document.getElementById('btn-jump');
+
+    function setDash(state) {
+      player.isDashing = state;
+      btnDash.classList.toggle('active', state);
+    }
+
+    btnDash.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setDash(!player.isDashing);
+    });
+    btnDash.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setDash(!player.isDashing);
+    }, { passive: false });
+
+    function triggerJump() {
+      if (player.onGround) {
+        player.vy = 16.5;
+        player.onGround = false;
+      }
+    }
+
+    btnJump.addEventListener('click', (e) => {
+      e.stopPropagation();
+      triggerJump();
+    });
+    btnJump.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      triggerJump();
+    }, { passive: false });
+
+    // ==========================================
+    // 6. HUD & ミニマップ描画
+    // ==========================================
+    const zoneBadge = document.getElementById('zone-badge');
+    const coordText = document.getElementById('coord-text');
+    const altText = document.getElementById('alt-text');
+    const distText = document.getElementById('dist-text');
+    const minimapCanvas = document.getElementById('minimap');
+    const mmCtx = minimapCanvas.getContext('2d');
+
+    function updateHUD() {
+      const dist = Math.hypot(player.x, player.z);
+      coordText.textContent = `X: ${Math.round(player.x)} / Z: ${Math.round(player.z)}`;
+      altText.textContent = `標高: ${Math.round(player.y)} m`;
+      distText.textContent = `中心からの距離: ${Math.round(dist)} m`;
+
+      if (dist < PLAINS_RADIUS) {
+        zoneBadge.textContent = '平野・丘陵エリア (4000×4000)';
+        zoneBadge.style.background = '#4ade80';
+        zoneBadge.style.color = '#052e16';
+        scene.fog.density = 0.00052;
+      } else if (dist < FOREST_RADIUS) {
+        zoneBadge.textContent = '大森林エリア (+2500帯)';
+        zoneBadge.style.background = '#15803d';
+        zoneBadge.style.color = '#f0fdf4';
+        scene.fog.density = 0.00095; // 森の中は少し霧が深くなる
+      } else {
+        zoneBadge.textContent = '険しい山岳エリア';
+        zoneBadge.style.background = '#cbd5e1';
+        zoneBadge.style.color = '#0f172a';
+        scene.fog.density = 0.00062;
+      }
+
+      // ミニマップ描画
+      const w = minimapCanvas.width;
+      const h = minimapCanvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      const scale = (w / 2) / WORLD_MAX_RADIUS;
+
+      mmCtx.clearRect(0, 0, w, h);
+
+      // 山岳ゾーン（外周）
+      mmCtx.fillStyle = '#64748b';
+      mmCtx.fillRect(0, 0, w, h);
+
+      // 森ゾーン（半径4500円）
+      mmCtx.beginPath();
+      mmCtx.arc(cx, cy, FOREST_RADIUS * scale, 0, Math.PI * 2);
+      mmCtx.fillStyle = '#166534';
+      mmCtx.fill();
+
+      // 平野ゾーン（4000x4000相当の半径2000円）
+      mmCtx.beginPath();
+      mmCtx.arc(cx, cy, PLAINS_RADIUS * scale, 0, Math.PI * 2);
+      mmCtx.fillStyle = '#4ade80';
+      mmCtx.fill();
+
+      // プレイヤー位置と視線方向
+      const px = cx + player.x * scale;
+      const pz = cy + player.z * scale;
+
+      mmCtx.save();
+      mmCtx.translate(px, pz);
+      mmCtx.rotate(-player.yaw);
+
+      // 視界コーン
+      mmCtx.beginPath();
+      mmCtx.moveTo(0, 0);
+      mmCtx.arc(0, 0, 16, -Math.PI / 2 - 0.45, -Math.PI / 2 + 0.45);
+      mmCtx.closePath();
+      mmCtx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+      mmCtx.fill();
+
+      // 現在地マーカー
+      mmCtx.beginPath();
+      mmCtx.arc(0, 0, 3.5, 0, Math.PI * 2);
+      mmCtx.fillStyle = '#ef4444';
+      mmCtx.fill();
+      mmCtx.strokeStyle = '#ffffff';
+      mmCtx.lineWidth = 1.5;
+      mmCtx.stroke();
+      mmCtx.restore();
+    }
+
+    // ==========================================
+    // 7. メインアニメーションループ
+    // ==========================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      // 移動入力の統合（ジョイスティック + キーボード）
+      let moveForward = -input.joyY;
+      let moveRight = input.joyX;
+
+      if (input.keys['KeyW'] || input.keys['ArrowUp']) moveForward += 1;
+      if (input.keys['KeyS'] || input.keys['ArrowDown']) moveForward -= 1;
+      if (input.keys['KeyD'] || input.keys['ArrowRight']) moveRight += 1;
+      if (input.keys['KeyA'] || input.keys['ArrowLeft']) moveRight -= 1;
+
+      const inputLen = Math.hypot(moveForward, moveRight);
+      if (inputLen > 1) {
+        moveForward /= inputLen;
+        moveRight /= inputLen;
+      }
+
+      // 歩行速度（通常 28m/s、ダッシュ時 85m/s で広大な4000x4000マップも快適に移動可能）
+      const speed = player.isDashing ? 85.0 : 28.0;
+
+      const sinY = Math.sin(player.yaw);
+      const cosY = Math.cos(player.yaw);
+
+      const vx = (-sinY * moveForward + cosY * moveRight) * speed;
+      const vz = (-cosY * moveForward - sinY * moveRight) * speed;
+
+      const nextX = player.x + vx * dt;
+      const nextZ = player.z + vz * dt;
+
+      // マップ最外周（険しい山岳の頂上付近）の境界制限
+      const nextDist = Math.hypot(nextX, nextZ);
+      if (nextDist < WORLD_MAX_RADIUS - 150) {
+        // 急すぎる崖（勾配チェック）は登れないように制限
+        const currentGround = getTerrainHeight(player.x, player.z);
+        const nextGround = getTerrainHeight(nextX, nextZ);
+        const stepDist = Math.hypot(nextX - player.x, nextZ - player.z);
+        const slope = stepDist > 0.001 ? (nextGround - currentGround) / stepDist : 0;
+
+        if (slope < 1.35 || !player.onGround) {
+          player.x = nextX;
+          player.z = nextZ;
+        }
+      }
+
+      // 重力と地面接地判定
+      const groundHeight = getTerrainHeight(player.x, player.z);
+      player.vy -= 42.0 * dt;
+      player.y += player.vy * dt;
+
+      if (player.y <= groundHeight) {
+        player.y = groundHeight;
+        player.vy = 0;
+        player.onGround = true;
+      }
+
+      // カメラ位置・向きの更新
+      camera.position.set(player.x, player.y + player.eyeHeight, player.z);
+      const euler = new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ');
+      camera.quaternion.setFromEuler(euler);
+
+      updateHUD();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+  </script>
 </body>
 </html>
