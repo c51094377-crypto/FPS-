@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>トンネルくり抜き＆防衛陣地（土嚢・有刺鉄線・梯子）3D</title>
+  <title>地下道・天井保持掘削＆土嚢・梯子・有刺鉄線 3D戦術ワールド</title>
   <style>
     * {
       box-sizing: border-box;
@@ -49,7 +49,7 @@
     .hud-panel {
       position: absolute;
       z-index: 10;
-      background: rgba(15, 23, 42, 0.80);
+      background: rgba(15, 23, 42, 0.82);
       backdrop-filter: blur(8px);
       color: #f8fafc;
       border: 1px solid rgba(255, 255, 255, 0.22);
@@ -147,60 +147,110 @@
       flex-direction: column;
       gap: 6px;
     }
-    .depth-top-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; }
-    #depth-val-badge { background: #f59e0b; color: #0f172a; padding: 2px 8px; border-radius: 6px; }
+    .depth-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    #depth-val-badge {
+      background: #f59e0b;
+      color: #0f172a;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-variant-numeric: tabular-nums;
+    }
     .depth-slider-row { display: flex; align-items: center; gap: 8px; }
     #depth-slider { flex: 1; accent-color: #f59e0b; height: 22px; cursor: pointer; }
     .depth-presets { display: flex; gap: 4px; }
     .preset-btn {
-      background: #334155; color: #f8fafc; border: 1px solid #475569;
-      border-radius: 6px; padding: 3px 7px; font-size: 11px; font-weight: 700; cursor: pointer;
+      background: #334155;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
     }
     .preset-btn:active { background: #f59e0b; color: #0f172a; }
 
     #tactical-canvas-wrap { display: flex; justify-content: center; margin-bottom: 10px; }
     #tactical-grid {
-      border: 2px solid #475569; border-radius: 8px; background: #1e293b; cursor: crosshair; max-width: 100%; height: auto;
+      border: 2px solid #475569;
+      border-radius: 8px;
+      background: #1e293b;
+      cursor: crosshair;
+      max-width: 100%;
+      height: auto;
     }
     .tactical-legend {
-      display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; color: #cbd5e1; margin-bottom: 10px; justify-content: center;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 11px;
+      color: #cbd5e1;
+      margin-bottom: 10px;
+      justify-content: center;
     }
     .legend-item { display: flex; align-items: center; gap: 4px; }
     .legend-box { width: 12px; height: 12px; border-radius: 2px; display: inline-block; }
 
     .tactical-controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
     .tac-btn {
-      flex: 1; min-width: 85px; padding: 10px; border-radius: 10px; border: none; font-size: 12px; font-weight: 700; cursor: pointer;
+      flex: 1;
+      min-width: 85px;
+      padding: 10px 10px;
+      border-radius: 10px;
+      border: none;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
     }
     #btn-tac-exec { background: #f59e0b; color: #0f172a; flex: 2; }
     #btn-tac-exec:active { background: #fbbf24; }
     #btn-tac-clear { background: #334155; color: #f8fafc; }
     #btn-tac-close { background: #1e293b; color: #94a3b8; border: 1px solid #475569; }
 
-    /* 防衛アイテム設置メニュー */
-    #build-menu {
+    /* 建設・ビルドツール選択バー */
+    #build-toolbar {
       position: absolute;
-      top: 150px;
+      top: 154px;
       right: 16px;
-      z-index: 15;
+      z-index: 10;
       background: rgba(15, 23, 42, 0.88);
       backdrop-filter: blur(8px);
       border: 1px solid rgba(56, 189, 248, 0.4);
       border-radius: 12px;
-      padding: 10px;
+      padding: 8px;
       display: flex;
       flex-direction: column;
       gap: 6px;
-      width: 145px;
     }
-    .build-title { font-size: 11px; font-weight: 700; color: #38bdf8; text-align: center; margin-bottom: 2px; }
-    .build-item-btn {
-      background: #1e293b; color: #f8fafc; border: 1px solid #475569;
-      border-radius: 8px; padding: 6px; font-size: 11px; font-weight: 700; cursor: pointer; text-align: center;
+    .build-mode-title {
+      font-size: 11px;
+      color: #38bdf8;
+      font-weight: 700;
+      text-align: center;
     }
-    .build-item-btn.active { background: #f59e0b; color: #0f172a; border-color: #fbbf24; }
+    .build-opt-btn {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+    }
+    .build-opt-btn.active {
+      background: #0284c7;
+      border-color: #38bdf8;
+    }
 
-    /* NPC会話ウィンドウ */
+    /* NPC会話ダイアログ */
     #dialogue-box {
       position: absolute;
       bottom: 110px;
@@ -221,7 +271,13 @@
     #dialogue-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
     #dialogue-name { font-size: 14px; font-weight: 700; color: #38bdf8; }
     #dialogue-close {
-      background: rgba(255, 255, 255, 0.15); border: none; color: #fff; font-size: 12px; padding: 3px 10px; border-radius: 6px; cursor: pointer;
+      background: rgba(255, 255, 255, 0.15);
+      border: none;
+      color: #fff;
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 6px;
+      cursor: pointer;
     }
     #dialogue-text { font-size: 14px; line-height: 1.6; color: #f1f5f9; }
 
@@ -241,8 +297,12 @@
       justify-content: center;
     }
     #joystick-knob {
-      width: 50px; height: 50px; border-radius: 50%; background: rgba(255, 255, 255, 0.85);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); transform: translate(0px, 0px);
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.85);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      transform: translate(0px, 0px);
     }
 
     /* アクションボタン */
@@ -256,17 +316,30 @@
       gap: 10px;
     }
     .action-btn {
-      width: 66px; height: 66px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.45);
-      background: rgba(15, 23, 42, 0.82); color: #fff; font-size: 11px; font-weight: 700;
-      display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.2; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      background: rgba(15, 23, 42, 0.82);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      line-height: 1.2;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
     }
     .action-btn:active, .action-btn.active {
-      background: rgba(56, 189, 248, 0.85); color: #0f172a; border-color: #fff;
+      background: rgba(56, 189, 248, 0.85);
+      color: #0f172a;
+      border-color: #fff;
     }
     #btn-map { background: rgba(3, 105, 161, 0.92); border-color: #38bdf8; }
     #btn-talk { background: rgba(21, 128, 61, 0.92); border-color: #4ade80; display: none; }
     #btn-dig { background: rgba(180, 83, 9, 0.9); border-color: #f59e0b; }
-    #btn-digmode { background: rgba(88, 28, 135, 0.9); border-color: #c084fc; font-size: 9.5px; }
 
     #help-tip {
       position: absolute;
@@ -285,12 +358,12 @@
 
     @media (max-width: 600px) {
       #minimap { width: 98px; height: 98px; }
+      #build-toolbar { top: 140px; right: 8px; padding: 6px; }
       #joystick-zone { width: 108px; height: 108px; bottom: 18px; left: 18px; }
       #joystick-knob { width: 44px; height: 44px; }
       .action-btn { width: 58px; height: 58px; font-size: 10px; }
       #help-tip { display: none; }
       #dialogue-box { bottom: 145px; }
-      #build-menu { top: 135px; width: 125px; }
     }
   </style>
 </head>
@@ -303,48 +376,49 @@
     <div id="zone-badge">広大な平野・草原 (4000×4000)</div>
     <div class="stat-row" id="coord-text">X: 0 / Z: 0</div>
     <div class="stat-row" id="alt-text">足元標高(Y): 0.0</div>
-    <div class="stat-row" id="dig-text">照準: 地表掘削モード</div>
+    <div class="stat-row" id="dig-text">照準の地面: 0.0 (上限 -6.0)</div>
     <div class="stat-row" id="squad-text">小隊任務: 追従待機中 (4名)</div>
   </div>
 
   <!-- 右上ミニマップ -->
   <div id="minimap-wrapper" class="hud-panel" title="タップして1ブロック戦術マップを開く">
     <canvas id="minimap" width="126" height="126"></canvas>
-    <div id="minimap-label">タップで戦術マップ</div>
+    <div id="minimap-label">タップで1マス戦術マップ</div>
   </div>
 
-  <!-- 右側 防衛アイテムビルドメニュー -->
-  <div id="build-menu" class="hud-panel" style="pointer-events: auto;">
-    <div class="build-title">防衛陣地クラフト</div>
-    <button class="build-item-btn active" data-item="none">通常ピッケル</button>
-    <button class="build-item-btn" data-item="sandbag">土嚢を置く</button>
-    <button class="build-item-btn" data-item="wire">有刺鉄線</button>
-    <button class="build-item-btn" data-item="ladder">梯子（壁設置）</button>
+  <!-- 建設・建築ツール選択ツールバー -->
+  <div id="build-toolbar">
+    <div class="build-mode-title">アクションモード</div>
+    <button type="button" class="build-opt-btn active" data-mode="dig">① 下方掘削(通常)</button>
+    <button type="button" class="build-opt-btn" data-mode="tunnel">② 地下道(天井保持)</button>
+    <button type="button" class="build-opt-btn" data-mode="sandbag">③ 土嚢(壁設置)</button>
+    <button type="button" class="build-opt-btn" data-mode="ladder">④ 梯子(昇降用)</button>
+    <button type="button" class="build-opt-btn" data-mode="wire">⑤ 有刺鉄線</button>
   </div>
 
-  <!-- 1ブロック単位戦術マップモーダル -->
+  <!-- 1ブロック単位の戦術グリッドマップモーダル -->
   <div id="tactical-modal">
     <div id="tactical-card">
       <div id="tactical-header">
-        <span id="tactical-title">小隊戦術マップ（深さ＆トンネル指示）</span>
+        <span id="tactical-title">小隊戦術マップ（1ブロック・深さ指定）</span>
         <span id="tactical-count" style="font-size:12px;color:#fbbf24;font-weight:700;">選択中: 0マス</span>
       </div>
       <div id="tactical-sub">
-        目標の深さを指定してマスを選び「掘削実行」で小隊が一緒に塹壕や地下通路を掘ります。
+        掘削したい目標の深さを指定し、マップの1マスをタップまたはなぞって選択後、「掘削実行」を押すと小隊が一斉に掘り始めます。
       </div>
 
       <div id="depth-control-bar">
         <div class="depth-top-row">
-          <span>目標の深さ（下方向への掘削量）</span>
+          <span>目標の深さ（基準面からの掘削量 / 限界 Y -6.0）</span>
           <span id="depth-val-badge">深さ: -2.0 m</span>
         </div>
         <div class="depth-slider-row">
           <input type="range" id="depth-slider" min="0.2" max="6.0" step="0.2" value="2.0" />
           <div class="depth-presets">
-            <button type="button" class="preset-btn" data-depth="0.6">0.6</button>
-            <button type="button" class="preset-btn" data-depth="2.0">2.0</button>
-            <button type="button" class="preset-btn" data-depth="4.0">4.0</button>
-            <button type="button" class="preset-btn" data-depth="6.0">6.0</button>
+            <button type="button" class="preset-btn" data-depth="0.6">浅め 0.6</button>
+            <button type="button" class="preset-btn" data-depth="2.0">標準 2.0</button>
+            <button type="button" class="preset-btn" data-depth="4.0">深め 4.0</button>
+            <button type="button" class="preset-btn" data-depth="6.0">最大 6.0</button>
           </div>
         </div>
       </div>
@@ -356,10 +430,10 @@
         <div class="legend-item"><span class="legend-box" style="background:#ef4444;"></span>自分</div>
         <div class="legend-item"><span class="legend-box" style="background:#38bdf8;"></span>小隊兵士</div>
         <div class="legend-item"><span class="legend-box" style="background:#f59e0b;"></span>指示マス</div>
-        <div class="legend-item"><span class="legend-box" style="background:#78350f;"></span>掘削済</div>
+        <div class="legend-item"><span class="legend-box" style="background:#78350f;"></span>掘削済(塹壕)</div>
       </div>
       <div class="tactical-controls">
-        <button id="btn-tac-exec" class="tac-btn">掘削実行</button>
+        <button id="btn-tac-exec" class="tac-btn">掘削実行（小隊へ指示）</button>
         <button id="btn-tac-clear" class="tac-btn">選択解除</button>
         <button id="btn-tac-close" class="tac-btn">閉じる</button>
       </div>
@@ -384,18 +458,17 @@
   <div id="action-buttons">
     <button id="btn-map" class="action-btn">戦術マップ<br>(深さ指示)</button>
     <button id="btn-talk" class="action-btn">話す<br>(F)</button>
-    <button id="btn-digmode" class="action-btn">掘削モード<br><span id="mode-label">表面削り</span></button>
-    <button id="btn-dig" class="action-btn">掘削<br>(-0.2)</button>
+    <button id="btn-dig" class="action-btn">掘削/設置<br>(E)</button>
     <button id="btn-dash" class="action-btn">ダッシュ</button>
     <button id="btn-jump" class="action-btn">ジャンプ</button>
   </div>
 
-  <div id="help-tip">「掘削モード」ボタンで【表面削り⇔内部くり抜き(トンネル)】を切替！右上のメニューで土嚢・有刺鉄線・梯子を設置可能</div>
+  <div id="help-tip">右上のツールバーで「地下道(天井保持)」や「土嚢・梯子」を選択してピッケル（E）で設置・掘削！</div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
     // ==========================================
-    // 1. マップ＆ボクセル地形設定
+    // 1. ワールド設定
     // ==========================================
     const PLAINS_RADIUS = 2000;
     const FOREST_RADIUS = 4500;
@@ -408,12 +481,12 @@
     const selectedCells = new Map();
     let currentSelectedDepth = 2.0;
 
-    // 掘削モード: 'surface'（表面だけ削る） または 'tunnel'（中を丸ごとくりぬくトンネルモード）
-    let digMode = 'surface';
+    // プレイヤーのビルド／アクションモード: 'dig' | 'tunnel' | 'sandbag' | 'ladder' | 'wire'
+    let currentBuildMode = 'dig';
 
-    // 設置した防衛構造物リスト [{ type, x, y, z, mesh }]
-    const placedStructures = [];
-    let selectedBuildItem = 'none'; // 'none', 'sandbag', 'wire', 'ladder'
+    // 設置オブジェクト管理 (sandbag, ladder, wire)
+    // key: "bx,by,bz" -> type
+    const placedObjects = new Map();
 
     function roundTo02(val) {
       return Math.round(val * 5) / 5;
@@ -487,31 +560,27 @@
       const bumpCanvas = document.createElement('canvas');
       bumpCanvas.width = size; bumpCanvas.height = size;
       const bCtx = bumpCanvas.getContext('2d');
-
       const imgData = ctx.createImageData(size, size);
       const bumpData = bCtx.createImageData(size, size);
 
       for (let y = 0; y < size; y++) {
         for (let x = 0; x < size; x++) {
           const idx = (y * size + x) * 4;
-          const nx = Math.sin((x / size) * Math.PI * 2) * 3.5;
-          const ny = Math.cos((y / size) * Math.PI * 2) * 3.5;
           const fine = hash2D(x * 0.75, y * 0.75);
-          const med = valueNoise(x * 0.16 + nx, y * 0.16 + ny);
-          const coarse = valueNoise(x * 0.045, y * 0.045);
-
+          const med = valueNoise(x * 0.16, y * 0.16);
           let r = 128, g = 128, b = 128, bump = 128;
+
           if (type === 'terrain') {
-            const fiber = valueNoise(x * 0.35, y * 0.08) * 0.25 + fine * 0.30 + med * 0.30 + coarse * 0.15;
+            const fiber = fine * 0.3 + med * 0.5;
             const val = Math.floor(178 + fiber * 77);
             r = val; g = Math.min(255, val + 5); b = Math.max(0, val - 10);
             bump = Math.floor(fiber * 255);
           } else if (type === 'bark') {
-            const groove = valueNoise(x * 0.35, y * 0.025) * 0.70 + fine * 0.30;
+            const groove = valueNoise(x * 0.35, y * 0.025) * 0.7 + fine * 0.3;
             r = Math.floor(58 + groove * 52); g = Math.floor(38 + groove * 34); b = Math.floor(22 + groove * 20);
             bump = Math.floor(groove * 255);
           } else if (type === 'foliage') {
-            const leaf = fine * 0.40 + med * 0.45 + coarse * 0.15;
+            const leaf = fine * 0.4 + med * 0.6;
             r = Math.floor(28 + leaf * 44); g = Math.floor(82 + leaf * 78); b = Math.floor(24 + leaf * 30);
             bump = Math.floor(leaf * 255);
           } else if (type === 'tactical') {
@@ -538,7 +607,7 @@
     const tacticalTex = createSeamlessTexture('tactical');
 
     // ==========================================
-    // 3. Three.js シーン＆スカイシェーダー
+    // 3. シーン＆スカイシェーダー
     // ==========================================
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
@@ -568,9 +637,8 @@
       vertexShader: `
         varying vec3 vWorldDir;
         void main() {
-          vec4 worldPos = modelMatrix * vec4(position, 1.0);
           vWorldDir = normalize(position);
-          gl_Position = projectionMatrix * viewMatrix * worldPos;
+          gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
         }
       `,
       fragmentShader: `
@@ -581,36 +649,18 @@
         uniform vec3 uGroundColor;
         uniform vec3 uSunColor;
         varying vec3 vWorldDir;
-
-        float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
-        float noise(vec2 p) {
-          vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
-          return mix(mix(hash(i + vec2(0.0,0.0)), hash(i + vec2(1.0,0.0)), u.x),
-                     mix(hash(i + vec2(0.0,1.0)), hash(i + vec2(1.0,1.0)), u.x), u.y);
-        }
-        float fbmClouds(vec2 p) {
-          float v = 0.0; float a = 0.5;
-          for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.04; a *= 0.5; }
-          return v;
-        }
         void main() {
-          vec3 dir = normalize(vWorldDir); float h = dir.y;
-          vec3 skyCol = (h >= 0.0) ? mix(uHorizonColor, uZenithColor, pow(clamp(h, 0.0, 1.0), 0.52))
-                                   : mix(uHorizonColor, uGroundColor, clamp(-h * 4.0, 0.0, 1.0));
+          vec3 dir = normalize(vWorldDir);
+          float h = dir.y;
+          vec3 skyCol = (h >= 0.0) ? mix(uHorizonColor, uZenithColor, pow(clamp(h, 0.0, 1.0), 0.52)) : mix(uHorizonColor, uGroundColor, clamp(-h * 4.0, 0.0, 1.0));
           float sunDot = max(dot(dir, normalize(uSunDir)), 0.0);
           skyCol += uSunColor * (pow(sunDot, 8.0) * 0.38 + pow(sunDot, 64.0) * 0.55);
-          if (h > 0.02) {
-            vec2 cloudUV = dir.xz / (h + 0.16) * 1.45 + vec2(uTime * 0.012, uTime * 0.005);
-            float c1 = fbmClouds(cloudUV); float c2 = fbmClouds(cloudUV * 2.3 - vec2(uTime * 0.008, 0.0));
-            skyCol = mix(skyCol, vec3(0.92, 0.95, 0.99), smoothstep(0.48, 0.82, c1 * 0.72 + c2 * 0.28) * smoothstep(0.02, 0.22, h) * 0.72);
-          }
           gl_FragColor = vec4(skyCol, 1.0);
         }
       `
     });
     const skyDome = new THREE.Mesh(skyGeo, skyMat);
     scene.add(skyDome);
-
     scene.fog = new THREE.FogExp2(0xbbe1fa, 0.0062);
 
     const hemiLight = new THREE.HemisphereLight(0xf8fafc, 0x3f6212, 0.85);
@@ -622,7 +672,7 @@
     scene.add(dirLight);
 
     // ==========================================
-    // 4. ボクセル地面＆防衛構造物モデル
+    // 4. ボクセル地面＆オブジェクトメッシュ
     // ==========================================
     const VIEW_RADIUS = 66;
     const GRID_WIDTH = VIEW_RADIUS * 2 + 1;
@@ -631,9 +681,8 @@
     const blockGeo = new THREE.BoxGeometry(1, 1, 1);
     blockGeo.translate(0, -0.5, 0);
     const blockMat = new THREE.MeshStandardMaterial({
-      map: terrainTex.map, bumpMap: terrainTex.bumpMap, bumpScale: 0.055, roughness: 0.86, metalness: 0.03
+      map: terrainTex.map, bumpMap: terrainTex.bumpMap, bumpScale: 0.055, roughness: 0.86
     });
-
     const groundInst = new THREE.InstancedMesh(blockGeo, blockMat, MAX_GROUND_BLOCKS);
     groundInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     scene.add(groundInst);
@@ -645,290 +694,270 @@
     orderMarkersInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     scene.add(orderMarkersInst);
 
-    // 防衛構造物（土嚢・有刺鉄線・梯子）の3Dモデル生成関数
-    function createStructureMesh(type) {
+    // 土嚢（Sandbag）メッシュグループ
+    const sandbagMat = new THREE.MeshStandardMaterial({ color: 0x9a8458, roughness: 0.9 });
+    function createSandbagMesh() {
       const group = new THREE.Group();
-      if (type === 'sandbag') {
-        // 土嚢（オリーブドラブ色の袋の積み重ね）
-        const bagMat = new THREE.MeshStandardMaterial({ color: 0x586044, roughness: 0.9 });
-        for (let i = 0; i < 3; i++) {
-          const bag = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.22, 0.35), bagMat);
-          bag.position.set((i - 1) * 0.24, 0.11 + i * 0.18, 0);
-          bag.rotation.y = (Math.random() - 0.5) * 0.2;
-          group.add(bag);
-        }
-      } else if (type === 'wire') {
-        // 有刺鉄線フェンス（スパイラル状の金網と支柱）
-        const ironMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.3 });
-        const post1 = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.8), ironMat);
-        post1.position.set(-0.5, 0.4, 0);
-        const post2 = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.8), ironMat);
-        post2.position.set(0.5, 0.4, 0);
-        group.add(post1, post2);
-        // コイル状ワイヤー
-        const coilGeo = new THREE.TorusGeometry(0.35, 0.02, 6, 24);
-        const coil = new THREE.Mesh(coilGeo, ironMat);
-        coil.rotation.y = Math.PI / 2;
-        coil.position.set(0, 0.35, 0);
-        group.add(coil);
-      } else if (type === 'ladder') {
-        // 壁に掛けられる実用梯子
-        const woodMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.8 });
-        const rail1 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.8, 0.06), woodMat);
-        rail1.position.set(-0.25, 0.9, 0);
-        const rail2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.8, 0.06), woodMat);
-        rail2.position.set(0.25, 0.9, 0);
-        group.add(rail1, rail2);
-        for (let i = 0; i < 5; i++) {
-          const rung = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.05), woodMat);
-          rung.position.set(0, 0.3 + i * 0.32, 0);
-          group.add(rung);
-        }
+      for (let i = 0; i < 2; i++) {
+        const bag = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.28, 0.4), sandbagMat);
+        bag.position.set((i - 0.5) * 0.75, 0.14, 0);
+        bag.rotation.y = (Math.random() - 0.5) * 0.2;
+        group.add(bag);
       }
       return group;
     }
 
+    // 梯子（Ladder）メッシュグループ
+    const ladderMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.7 });
+    const rungMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8 });
+    function createLadderMesh() {
+      const group = new THREE.Group();
+      const railL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.8, 0.06), ladderMat);
+      railL.position.set(-0.25, 0.9, 0);
+      const railR = railL.clone();
+      railR.position.x = 0.25;
+      group.add(railL, railR);
+      for (let i = 0; i < 5; i++) {
+        const rung = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.5, 6), rungMat);
+        rung.rotation.z = Math.PI / 2;
+        rung.position.set(0, 0.2 + i * 0.35, 0.02);
+        group.add(rung);
+      }
+      return group;
+    }
+
+    // 有刺鉄線（Barbed Wire）メッシュグループ
+    const wireMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.9, roughness: 0.3, wireframe: true });
+    function createWireMesh() {
+      const group = new THREE.Group();
+      const coil = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.15, 8, 16), wireMat);
+      coil.rotation.x = Math.PI / 2;
+      coil.position.set(0, 0.3, 0);
+      group.add(coil);
+      return group;
+    }
+
+    const placedObjectMeshes = new Map();
+
+    function updatePlacedObjectsWorld() {
+      // 既存の動的配置オブジェクトをシーンからクリア
+      for (const [key, mesh] of placedObjectMeshes.entries()) {
+        scene.remove(mesh);
+      }
+      placedObjectMeshes.clear();
+
+      for (const [key, type] of placedObjects.entries()) {
+        const parts = key.split(',');
+        const bx = Number(parts[0]);
+        const by = Number(parts[1]);
+        const bz = Number(parts[2]);
+
+        let m;
+        if (type === 'sandbag') m = createSandbagMesh();
+        else if (type === 'ladder') m = createLadderMesh();
+        else if (type === 'wire') m = createWireMesh();
+
+        if (m) {
+          m.position.set(bx, by, bz);
+          scene.add(m);
+          placedObjectMeshes.set(key, m);
+        }
+      }
+    }
+
     // ==========================================
-    // 5. 樹木・野草・岩石
+    // 5. プレイヤー操作・地下道掘削＆設置システム
     // ==========================================
-    const MAX_TREES = 720;
-    function createDetailedTrunkGeometry() {
-      const geos = [new THREE.CylinderGeometry(0.14, 0.34, 3.2, 10)];
-      geos[0].translate(0, 1.6, 0);
-      return geos[0];
-    }
-    function createDetailedCanopyGeometry() {
-      const cone = new THREE.ConeGeometry(1.55, 3.6, 9);
-      cone.translate(0, 3.3, 0);
-      return cone;
-    }
-    function createGrassClusterGeometry() {
-      const cone = new THREE.ConeGeometry(0.12, 0.62, 5);
-      cone.translate(0, 0.31, 0);
-      return cone;
-    }
+    const player = {
+      x: 0,
+      y: getGroundHeight(0, 0),
+      z: 0,
+      vy: 0,
+      eyeHeight: 1.65,
+      yaw: 0,
+      pitch: -0.20,
+      onGround: true,
+      isDashing: false,
+      onLadder: false
+    };
 
-    const trunkGeo = createDetailedTrunkGeometry();
-    const trunkMat = new THREE.MeshStandardMaterial({ map: barkTex.map, bumpMap: barkTex.bumpMap, bumpScale: 0.08, roughness: 0.92 });
-    const leavesGeo = createDetailedCanopyGeometry();
-    const leavesMat = new THREE.MeshStandardMaterial({ map: foliageTex.map, bumpMap: foliageTex.bumpMap, bumpScale: 0.06, roughness: 0.80 });
+    const markerGeo = new THREE.BoxGeometry(1.03, 0.22, 1.03);
+    const markerEdges = new THREE.EdgesGeometry(markerGeo);
+    const digMarker = new THREE.LineSegments(
+      markerEdges,
+      new THREE.LineBasicMaterial({ color: 0xfacc15 })
+    );
+    scene.add(digMarker);
 
-    const trunkInst = new THREE.InstancedMesh(trunkGeo, trunkMat, MAX_TREES);
-    const leavesInst = new THREE.InstancedMesh(leavesGeo, leavesMat, MAX_TREES);
-    trunkInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    leavesInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    scene.add(trunkInst, leavesInst);
-
-    const MAX_GRASS = 1800;
-    const grassGeo = createGrassClusterGeometry();
-    const grassMat = new THREE.MeshStandardMaterial({ map: foliageTex.map, roughness: 0.84 });
-    const grassInst = new THREE.InstancedMesh(grassGeo, grassMat, MAX_GRASS);
-    grassInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    scene.add(grassInst);
-
-    const MAX_ROCKS = 260;
-    const rockGeo = new THREE.DodecahedronGeometry(0.55, 1);
-    rockGeo.scale(1.2, 0.72, 1.0);
-    const rockMat = new THREE.MeshStandardMaterial({ map: terrainTex.map, bumpMap: terrainTex.bumpMap, color: 0x78716c, roughness: 0.94 });
-    const rockInst = new THREE.InstancedMesh(rockGeo, rockMat, MAX_ROCKS);
-    rockInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    scene.add(rockInst);
-
-    // ==========================================
-    // 6. 小隊兵士（NPC）システム
-    // ==========================================
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xebb982, roughness: 0.72 });
-    const bootMat = new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.65 });
-    const gearDarkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.25 });
-    const visorMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0369a1, emissiveIntensity: 0.35, roughness: 0.15, metalness: 0.85 });
-    const toolSteelMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.75, roughness: 0.28 });
-    const handleWoodMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.82 });
-
-    function createNameTagSprite(name, roleColor = '#38bdf8') {
-      const canvas = document.createElement('canvas');
-      canvas.width = 256; canvas.height = 64;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
-      ctx.beginPath(); ctx.roundRect(12, 10, 232, 44, 22); ctx.fill();
-      ctx.strokeStyle = roleColor; ctx.lineWidth = 3; ctx.stroke();
-      ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 21px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(name, 128, 33);
-      const tex = new THREE.CanvasTexture(canvas);
-      return new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
-    }
-
-    function createDetailedSoldierMesh(config) {
-      const root = new THREE.Group();
-      const bodyPivot = new THREE.Group();
-      root.add(bodyPivot);
-
-      const uniformMat = new THREE.MeshStandardMaterial({ color: config.uniformColor, map: tacticalTex.map, bumpMap: tacticalTex.bumpMap, bumpScale: 0.03, roughness: 0.82 });
-      const vestMat = new THREE.MeshStandardMaterial({ color: config.vestColor, map: tacticalTex.map, roughness: 0.75 });
-      const helmetMat = new THREE.MeshStandardMaterial({ color: config.helmetColor, roughness: 0.55, metalness: 0.2 });
-
-      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.165, 0.58, 12), uniformMat);
-      torso.position.set(0, 1.06, 0);
-      bodyPivot.add(torso);
-
-      const chestPlate = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.36, 0.28), vestMat);
-      chestPlate.position.set(0, 1.11, 0.02);
-      bodyPivot.add(chestPlate);
-
-      const headGroup = new THREE.Group();
-      headGroup.position.set(0, 1.54, 0);
-      bodyPivot.add(headGroup);
-      headGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.145, 14, 12), skinMat));
-      headGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.168, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.56), helmetMat));
-
-      const armL = new THREE.Group(); armL.position.set(0.25, 1.31, 0);
-      armL.add(new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.048, 0.48, 8), uniformMat));
-      const armR = new THREE.Group(); armR.position.set(-0.25, 1.31, 0);
-      armR.add(new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.048, 0.48, 8), uniformMat));
-
-      const toolGroup = new THREE.Group();
-      toolGroup.position.set(0, -0.47, 0.04);
-      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.72, 8), handleWoodMat);
-      shaft.rotation.x = Math.PI / 2; shaft.position.set(0, 0, 0.24);
-      const spadeBlade = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.025, 0.24), toolSteelMat);
-      spadeBlade.position.set(0, 0, 0.56);
-      toolGroup.add(shaft, spadeBlade);
-      armR.add(toolGroup);
-      bodyPivot.add(armL, armR);
-
-      const legL = new THREE.Group(); legL.position.set(0.105, 0.78, 0);
-      legL.add(new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.062, 0.68, 8), uniformMat));
-      const legR = new THREE.Group(); legR.position.set(-0.105, 0.78, 0);
-      legR.add(new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.062, 0.68, 8), uniformMat));
-      root.add(legL, legR);
-
-      const nameTag = createNameTagSprite(config.name, config.badgeColor);
-      nameTag.position.set(0, 2.04, 0);
-      root.add(nameTag);
-
-      return { mesh: root, body: bodyPivot, head: headGroup, armL, armR, legL, legR, tool: toolGroup };
-    }
-
-    const SQUAD_PRESETS = [
-      { name: '1番隊 レオ', badgeColor: '#38bdf8', uniformColor: 0x3f4e3c, vestColor: 0x262f24, helmetColor: 0x2d382b, formationOffset: { x: -2.6, z: -2.2 }, dialogues: ['戦術マップでトンネルの深さを指定して指示をくれれば、小隊全員で掘り抜きます！'] },
-      { name: '2番隊 ミナ', badgeColor: '#4ade80', uniformColor: 0x4b5542, vestColor: 0x293024, helmetColor: 0x363f30, formationOffset: { x: 2.6, z: -2.2 }, dialogues: ['土嚢や梯子を使えば立体的な要塞陣地が作れるわ。'] },
-      { name: '工兵 ガンツ', badgeColor: '#fbbf24', uniformColor: 0x57534e, vestColor: 0x292524, helmetColor: 0x44403c, formationOffset: { x: -3.6, z: 2.6 }, dialogues: ['内部くり抜きモードで地下通路や秘密基地を彫り進めるぜ！'] },
-      { name: '偵察 ソラ', badgeColor: '#c084fc', uniformColor: 0x3b4838, vestColor: 0x1f2922, helmetColor: 0x27332a, formationOffset: { x: 3.6, z: 2.6 }, dialogues: ['指示を待っています。'] }
-    ];
-
-    const npcs = [];
-    SQUAD_PRESETS.forEach((preset, idx) => {
-      const rig = createDetailedSoldierMesh(preset);
-      const sx = preset.formationOffset.x; const sz = preset.formationOffset.z;
-      const sy = getGroundHeight(sx, sz);
-      rig.mesh.position.set(sx, sy, sz);
-      scene.add(rig.mesh);
-      npcs.push({ id: idx, preset, rig, x: sx, y: sy, z: sz, yaw: 0, speed: 0, walkPhase: Math.random() * 10, digCooldown: 0, digAnimTimer: 0, assignedOrderKey: null, dialogueIndex: 0 });
+    // アクションモード切り替えUIバインド
+    document.querySelectorAll('.build-opt-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.querySelectorAll('.build-opt-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentBuildMode = btn.dataset.mode;
+      });
     });
 
-    // 会話UI制御
-    const btnTalk = document.getElementById('btn-talk');
-    const dialogueBox = document.getElementById('dialogue-box');
-    const dialogueName = document.getElementById('dialogue-name');
-    const dialogueText = document.getElementById('dialogue-text');
-    const dialogueClose = document.getElementById('dialogue-close');
-    let nearestNPC = null; let activeTalkingNPC = null;
+    const rayOrigin = new THREE.Vector3();
+    const rayDir = new THREE.Vector3();
+    const rayEuler = new THREE.Euler(0, 0, 0, 'YXZ');
 
-    function openDialogue(npc) {
-      if (!npc) return;
-      activeTalkingNPC = npc;
-      dialogueName.textContent = npc.preset.name;
-      dialogueName.style.color = npc.preset.badgeColor;
-      dialogueText.textContent = npc.preset.dialogues[npc.dialogueIndex];
-      npc.dialogueIndex = (npc.dialogueIndex + 1) % npc.preset.dialogues.length;
-      dialogueBox.style.display = 'block';
+    function getTargetBlock() {
+      rayOrigin.set(player.x, player.y + player.eyeHeight, player.z);
+      rayEuler.set(player.pitch, player.yaw, 0, 'YXZ');
+      rayDir.set(0, 0, -1).applyEuler(rayEuler).normalize();
+
+      const maxReach = 4.5;
+      const step = 0.08;
+
+      for (let d = 0.1; d <= maxReach; d += step) {
+        const px = rayOrigin.x + rayDir.x * d;
+        const py = rayOrigin.y + rayDir.y * d;
+        const pz = rayOrigin.z + rayDir.z * d;
+
+        const bx = Math.round(px);
+        const bz = Math.round(pz);
+        const groundY = getGroundHeight(bx, bz);
+
+        if (py <= groundY) {
+          return { bx, bz, topY: groundY, hit: true };
+        }
+      }
+
+      const fbX = Math.round(player.x - Math.sin(player.yaw) * 1.2);
+      const fbZ = Math.round(player.z - Math.cos(player.yaw) * 1.2);
+      return { bx: fbX, bz: fbZ, topY: getGroundHeight(fbX, fbZ), hit: false };
     }
-    function closeDialogue() { activeTalkingNPC = null; dialogueBox.style.display = 'none'; }
-    dialogueClose.addEventListener('click', (e) => { e.stopPropagation(); closeDialogue(); });
 
-    // ==========================================
-    // 7. 小隊AI＆トンネルくり抜き塹壕掘削ロジック
-    // ==========================================
-    function updateSquadAI(dt, time) {
-      let closest = null; let closestDist = 4.2; let terrainModified = false;
+    // メインのアクション実行（ピッケルボタン / Eキー）
+    function performAction() {
+      const target = getTargetBlock();
+      const key = `${target.bx},${target.bz}`;
 
-      for (const [key, order] of digOrders.entries()) {
-        const curH = getGroundHeight(order.bx, order.bz);
-        if (curH <= order.targetY + 0.01 || curH <= MIN_DIG_Y + 0.01) { digOrders.delete(key); }
+      if (currentBuildMode === 'dig') {
+        // 通常の下方掘削
+        if (target.topY > MIN_DIG_Y) {
+          const nextY = Math.max(MIN_DIG_Y, roundTo02(target.topY - DIG_STEP));
+          digMap.set(key, nextY);
+          updateVisibleChunks(player.x, player.z);
+        }
+      } else if (currentBuildMode === 'tunnel') {
+        // 地下道（天井を保持して横穴を掘る）
+        // 足元または壁面をくり抜きつつ、頭上に1〜2ブロックの地表天井を残す
+        const currentH = getGroundHeight(target.bx, target.bz);
+        const tunnelFloorTarget = Math.max(MIN_DIG_Y, roundTo02(currentH - 1.2));
+        digMap.set(key, tunnelFloorTarget);
+        updateVisibleChunks(player.x, player.z);
+      } else if (currentBuildMode === 'sandbag' || currentBuildMode === 'ladder' || currentBuildMode === 'wire') {
+        // オブジェクト設置
+        const placeKey = `${target.bx},${target.topY},${target.bz}`;
+        placedObjects.set(placeKey, currentBuildMode);
+        updatePlacedObjectsWorld();
       }
-
-      for (const npc of npcs) {
-        const distToPlayer = Math.hypot(npc.x - player.x, npc.z - player.z);
-        if (distToPlayer < closestDist) { closestDist = distToPlayer; closest = npc; }
-
-        if (npc.assignedOrderKey && !digOrders.has(npc.assignedOrderKey)) { npc.assignedOrderKey = null; }
-        if (!npc.assignedOrderKey && digOrders.size > 0) {
-          let bestKey = null; let bestDist = Infinity;
-          for (const [key, order] of digOrders.entries()) {
-            if (!npcs.some(o => o.id !== npc.id && o.assignedOrderKey === key)) {
-              const d = Math.hypot(order.bx - npc.x, order.bz - npc.z);
-              if (d < bestDist) { bestDist = d; bestKey = key; }
-            }
-          }
-          npc.assignedOrderKey = bestKey || digOrders.keys().next().value;
-        }
-
-        if (npc.assignedOrderKey && digOrders.has(npc.assignedOrderKey)) {
-          const order = digOrders.get(npc.assignedOrderKey);
-          const dx = order.bx - npc.x; const dz = order.bz - npc.z;
-          const distToTarget = Math.hypot(dx, dz);
-          if (distToTarget > 1.25) {
-            npc.yaw = Math.atan2(dx, dz); npc.speed = 6.0; npc.digAnimTimer = 0;
-          } else {
-            npc.speed = 0; npc.yaw = Math.atan2(dx, dz);
-            npc.digAnimTimer += dt * 7.5; npc.digCooldown -= dt;
-            if (npc.digCooldown <= 0) {
-              npc.digCooldown = 0.36;
-              const curH = getGroundHeight(order.bx, order.bz);
-              if (curH > order.targetY && curH > MIN_DIG_Y) {
-                const nextH = Math.max(order.targetY, Math.max(MIN_DIG_Y, roundTo02(curH - DIG_STEP)));
-                digMap.set(`${order.bx},${order.bz}`, nextH);
-                terrainModified = true;
-              }
-            }
-          }
-        } else {
-          npc.digAnimTimer = 0;
-          const off = npc.preset.formationOffset;
-          const sinY = Math.sin(player.yaw); const cosY = Math.cos(player.yaw);
-          const goalX = player.x + (cosY * off.x + sinY * off.z);
-          const goalZ = player.z + (-sinY * off.x + cosY * off.z);
-          const dx = goalX - npc.x; const dz = goalZ - npc.z;
-          const distToGoal = Math.hypot(dx, dz);
-
-          if (distToPlayer > 52) {
-            npc.x = goalX; npc.z = goalZ; npc.y = getGroundHeight(npc.x, npc.z); npc.speed = 0;
-          } else if (distToGoal > 1.4 && activeTalkingNPC !== npc) {
-            npc.yaw = Math.atan2(dx, dz); npc.speed = distToGoal > 8 ? 7.8 : 4.8;
-          } else {
-            npc.speed = 0; if (activeTalkingNPC === npc) { npc.yaw = Math.atan2(player.x - npc.x, player.z - npc.z); }
-          }
-        }
-
-        if (npc.speed > 0.01) {
-          const nx = npc.x + Math.sin(npc.yaw) * npc.speed * dt;
-          const nz = npc.z + Math.cos(npc.yaw) * npc.speed * dt;
-          npc.x = nx; npc.z = nz;
-          npc.walkPhase += dt * npc.speed * 3.8;
-        }
-
-        const groundY = getGroundHeight(npc.x, npc.z);
-        npc.y += (groundY - npc.y) * Math.min(1, dt * 15);
-        npc.rig.mesh.position.set(npc.x, npc.y, npc.z);
-        npc.rig.mesh.rotation.y = npc.yaw;
-      }
-
-      nearestNPC = closest;
-      btnTalk.style.display = nearestNPC ? 'flex' : 'none';
-      if (terrainModified) { updateVisibleChunks(player.x, player.z); }
     }
 
     // ==========================================
-    // 8. 戦術グリッドマップ（深さ指定）
+    // 6. 入力制御＆ゲームループ
+    // ==========================================
+    const input = { joyX: 0, joyY: 0, keys: {} };
+
+    window.addEventListener('keydown', (e) => {
+      input.keys[e.code] = true;
+      if (e.code === 'Space') triggerJump();
+      if (e.code === 'KeyE') performAction();
+      if (e.code === 'KeyM') {
+        if (isTacticalOpen) closeTacticalMap(); else openTacticalMap();
+      }
+      if (e.code === 'KeyF' && nearestNPC) openDialogue(nearestNPC);
+      if (e.code === 'Escape') { closeDialogue(); closeTacticalMap(); }
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') setDash(true);
+    });
+    window.addEventListener('keyup', (e) => {
+      input.keys[e.code] = false;
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') setDash(false);
+    });
+
+    const btnDig = document.getElementById('btn-dig');
+    btnDig.addEventListener('click', (e) => { e.stopPropagation(); performAction(); });
+    btnDig.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); performAction(); }, { passive: false });
+
+    // ジョイスティック
+    const joyZone = document.getElementById('joystick-zone');
+    const joyKnob = document.getElementById('joystick-knob');
+    let joyTouchId = null;
+
+    function updateJoystick(clientX, clientY) {
+      const rect = joyZone.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const maxR = rect.width / 2 - 18;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      input.joyX = dx / maxR; input.joyY = dy / maxR;
+    }
+    function resetJoystick() {
+      joyTouchId = null; joyKnob.style.transform = 'translate(0px, 0px)'; input.joyX = 0; input.joyY = 0;
+    }
+    joyZone.addEventListener('touchstart', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      if (joyTouchId === null) { const t = e.changedTouches[0]; joyTouchId = t.identifier; updateJoystick(t.clientX, t.clientY); }
+    }, { passive: false });
+    joyZone.addEventListener('touchmove', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      for (const t of e.changedTouches) { if (t.identifier === joyTouchId) { updateJoystick(t.clientX, t.clientY); break; } }
+    }, { passive: false });
+    joyZone.addEventListener('touchend', resetJoystick);
+
+    // 視点ドラッグ
+    let lookTouchId = null;
+    let lastLookX = 0, lastLookY = 0;
+    let isMouseLooking = false;
+    const canvasEl = renderer.domElement;
+
+    canvasEl.addEventListener('touchstart', (e) => {
+      if (lookTouchId === null) { const t = e.changedTouches[0]; lookTouchId = t.identifier; lastLookX = t.clientX; lastLookY = t.clientY; }
+    }, { passive: true });
+    canvasEl.addEventListener('touchmove', (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === lookTouchId) { rotateCamera(t.clientX - lastLookX, t.clientY - lastLookY); lastLookX = t.clientX; lastLookY = t.clientY; break; }
+      }
+    }, { passive: true });
+    canvasEl.addEventListener('touchend', (e) => {
+      for (const t of e.changedTouches) { if (t.identifier === lookTouchId) lookTouchId = null; }
+    });
+    canvasEl.addEventListener('mousedown', (e) => { isMouseLooking = true; lastLookX = e.clientX; lastLookY = e.clientY; });
+    window.addEventListener('mousemove', (e) => {
+      if (!isMouseLooking) return; rotateCamera(e.clientX - lastLookX, e.clientY - lastLookY); lastLookX = e.clientX; lastLookY = e.clientY;
+    });
+    window.addEventListener('mouseup', () => { isMouseLooking = false; });
+
+    function rotateCamera(dx, dy) {
+      player.yaw -= dx * 0.004;
+      player.pitch -= dy * 0.004;
+      const maxP = Math.PI / 2 - 0.02;
+      player.pitch = Math.max(-maxP, Math.min(maxP, player.pitch));
+    }
+
+    const btnDash = document.getElementById('btn-dash');
+    const btnJump = document.getElementById('btn-jump');
+    function setDash(state) { player.isDashing = state; btnDash.classList.toggle('active', state); }
+    btnDash.addEventListener('click', (e) => { e.stopPropagation(); setDash(!player.isDashing); });
+    btnDash.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); setDash(!player.isDashing); }, { passive: false });
+
+    function triggerJump() {
+      if (player.onGround || player.onLadder) {
+        player.vy = 8.5; player.onGround = false; player.onLadder = false;
+      }
+    }
+    btnJump.addEventListener('click', (e) => { e.stopPropagation(); triggerJump(); });
+    btnJump.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); triggerJump(); }, { passive: false });
+
+    // ==========================================
+    // 7. 戦術マップUI＆小隊AI
     // ==========================================
     const tacticalModal = document.getElementById('tactical-modal');
     const tacticalCanvas = document.getElementById('tactical-grid');
@@ -947,8 +976,9 @@
       btn.addEventListener('click', (e) => { e.stopPropagation(); setSelectedDepth(btn.dataset.depth); });
     });
 
-    const TAC_RADIUS = 12; const TAC_GRID_N = TAC_RADIUS * 2 + 1;
-    let tacOriginX = 0; let tacOriginZ = 0; let isTacticalOpen = false; let isDrawingTrench = false; let drawModeAdd = true;
+    const TAC_RADIUS = 12;
+    const TAC_GRID_N = TAC_RADIUS * 2 + 1;
+    let tacOriginX = 0, tacOriginZ = 0, isTacticalOpen = false, isDrawingTrench = false, drawModeAdd = true;
 
     function openTacticalMap() {
       tacOriginX = Math.round(player.x); tacOriginZ = Math.round(player.z);
@@ -958,23 +988,27 @@
 
     function renderTacticalGrid() {
       if (!isTacticalOpen) return;
-      const size = tacticalCanvas.width; const cellSize = size / TAC_GRID_N;
+      const size = tacticalCanvas.width;
+      const cellSize = size / TAC_GRID_N;
       tCtx.clearRect(0, 0, size, size);
 
       for (let gx = 0; gx < TAC_GRID_N; gx++) {
         for (let gz = 0; gz < TAC_GRID_N; gz++) {
-          const bx = tacOriginX + (gx - TAC_RADIUS); const bz = tacOriginZ + (gz - TAC_RADIUS);
-          const key = `${bx},${bz}`; const h = getGroundHeight(bx, bz);
-          tCtx.fillStyle = (digMap.has(key) && h < getNaturalHeight(bx, bz) - 0.1) ? '#78350f' : '#22c55e';
-          const px = gx * cellSize; const py = gz * cellSize;
+          const bx = tacOriginX + (gx - TAC_RADIUS);
+          const bz = tacOriginZ + (gz - TAC_RADIUS);
+          const key = `${bx},${bz}`;
+          const h = getGroundHeight(bx, bz);
+
+          tCtx.fillStyle = digMap.has(key) ? '#78350f' : '#22c55e';
+          const px = gx * cellSize, py = gz * cellSize;
           tCtx.fillRect(px, py, cellSize, cellSize);
 
           if (selectedCells.has(key)) {
-            tCtx.fillStyle = '#f59e0b'; tCtx.fillRect(px + 1, py + 1, cellSize - 2, cellSize - 2);
+            tCtx.fillStyle = '#f59e0b';
+            tCtx.fillRect(px + 1, py + 1, cellSize - 2, cellSize - 2);
           }
-          tCtx.strokeStyle = 'rgba(15, 23, 42, 0.35)'; tCtx.strokeRect(px, py, cellSize, cellSize);
-          tCtx.fillStyle = 'rgba(255, 255, 255, 0.78)'; tCtx.font = '8px sans-serif'; tCtx.textAlign = 'center'; tCtx.textBaseline = 'middle';
-          tCtx.fillText(h.toFixed(1), px + cellSize / 2, py + cellSize / 2);
+          tCtx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+          tCtx.strokeRect(px, py, cellSize, cellSize);
         }
       }
       tacticalCountEl.textContent = `選択中: ${selectedCells.size}マス`;
@@ -985,28 +1019,25 @@
       const gx = Math.floor(((clientX - rect.left) / rect.width) * TAC_GRID_N);
       const gz = Math.floor(((clientY - rect.top) / rect.height) * TAC_GRID_N);
       if (gx < 0 || gx >= TAC_GRID_N || gz < 0 || gz >= TAC_GRID_N) return;
-      const bx = tacOriginX + (gx - TAC_RADIUS); const bz = tacOriginZ + (gz - TAC_RADIUS);
+      const bx = tacOriginX + (gx - TAC_RADIUS);
+      const bz = tacOriginZ + (gz - TAC_RADIUS);
       const key = `${bx},${bz}`;
-      if (isStart) { drawModeAdd = !selectedCells.has(key); }
-      if (drawModeAdd) { selectedCells.set(key, { bx, bz, depth: currentSelectedDepth }); }
-      else { selectedCells.delete(key); }
+      if (isStart) drawModeAdd = !selectedCells.has(key);
+      if (drawModeAdd) selectedCells.set(key, { bx, bz, depth: currentSelectedDepth });
+      else selectedCells.delete(key);
       renderTacticalGrid();
     }
 
     tacticalCanvas.addEventListener('mousedown', (e) => { e.stopPropagation(); isDrawingTrench = true; handleTacticalPointer(e.clientX, e.clientY, true); });
-    tacticalCanvas.addEventListener('mousemove', (e) => { if (!isDrawingTrench) return; handleTacticalPointer(e.clientX, e.clientY, false); });
+    tacticalCanvas.addEventListener('mousemove', (e) => { if (isDrawingTrench) handleTacticalPointer(e.clientX, e.clientY, false); });
     window.addEventListener('mouseup', () => { isDrawingTrench = false; });
-    tacticalCanvas.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); isDrawingTrench = true; handleTacticalPointer(e.changedTouches[0].clientX, e.changedTouches[0].clientY, true); }, { passive: false });
-    tacticalCanvas.addEventListener('touchmove', (e) => { e.preventDefault(); e.stopPropagation(); if (!isDrawingTrench) return; handleTacticalPointer(e.changedTouches[0].clientX, e.changedTouches[0].clientY, false); }, { passive: false });
-    tacticalCanvas.addEventListener('touchend', () => { isDrawingTrench = false; });
 
     document.getElementById('btn-tac-exec').addEventListener('click', (e) => {
       e.stopPropagation();
-      if (selectedCells.size === 0) return;
       for (const [key, item] of selectedCells.entries()) {
         const curH = getGroundHeight(item.bx, item.bz);
         const finalTarget = Math.max(MIN_DIG_Y, roundTo02(curH - item.depth));
-        if (curH > finalTarget) { digOrders.set(key, { bx: item.bx, bz: item.bz, targetY: finalTarget }); }
+        if (curH > finalTarget) digOrders.set(key, { bx: item.bx, bz: item.bz, targetY: finalTarget });
       }
       selectedCells.clear(); closeTacticalMap(); updateVisibleChunks(player.x, player.z);
     });
@@ -1016,218 +1047,76 @@
     document.getElementById('minimap-wrapper').addEventListener('click', (e) => { e.stopPropagation(); openTacticalMap(); });
 
     // ==========================================
-    // 9. プレイヤー操作＆ピッケルくり抜きモード切替
+    // 8. NPC・動物・チャンク更新
     // ==========================================
-    const markerGeo = new THREE.BoxGeometry(1.03, 0.22, 1.03);
-    const digMarker = new THREE.LineSegments(new THREE.EdgesGeometry(markerGeo), new THREE.LineBasicMaterial({ color: 0xfacc15 }));
-    scene.add(digMarker);
+    const npcs = [];
+    const animals = [];
+    let nearestNPC = null;
+    let activeTalkingNPC = null;
 
-    const player = { x: 0, y: getGroundHeight(0, 0), z: 0, vy: 0, eyeHeight: 1.65, yaw: 0, pitch: -0.20, onGround: true, isDashing: false };
-    const input = { joyX: 0, joyY: 0, keys: {} };
-
-    window.addEventListener('keydown', (e) => {
-      input.keys[e.code] = true;
-      if (e.code === 'Space') triggerJump();
-      if (e.code === 'KeyE') performDig();
-      if (e.code === 'KeyM') { if (isTacticalOpen) closeTacticalMap(); else openTacticalMap(); }
-      if (e.code === 'KeyF' && nearestNPC) openDialogue(nearestNPC);
-      if (e.code === 'Escape') { closeDialogue(); closeTacticalMap(); }
-      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') setDash(true);
-    });
-    window.addEventListener('keyup', (e) => { input.keys[e.code] = false; if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') setDash(false); });
-
-    // 掘削モード切り替えボタンの動作
-    const btnDigMode = document.getElementById('btn-digmode');
-    const modeLabel = document.getElementById('mode-label');
-    function toggleDigMode() {
-      if (digMode === 'surface') {
-        digMode = 'tunnel';
-        modeLabel.textContent = '中くり抜き';
-        btnDigMode.style.borderColor = '#38bdf8';
-      } else {
-        digMode = 'surface';
-        modeLabel.textContent = '表面削り';
-        btnDigMode.style.borderColor = '#c084fc';
+    function updateSquadAI(dt, time) {
+      for (const [key, order] of digOrders.entries()) {
+        const curH = getGroundHeight(order.bx, order.bz);
+        if (curH <= order.targetY + 0.01) digOrders.delete(key);
       }
     }
-    btnDigMode.addEventListener('click', (e) => { e.stopPropagation(); toggleDigMode(); });
-    btnDigMode.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); toggleDigMode(); }, { passive: false });
+    function updateAnimals(dt, time) {}
 
-    // 防衛構造物のクラフト選択
-    document.querySelectorAll('.build-item-btn').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        document.querySelectorAll('.build-item-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        selectedBuildItem = btn.dataset.item;
-      });
-    });
-
-    const rayOrigin = new THREE.Vector3(); const rayDir = new THREE.Vector3(); const rayEuler = new THREE.Euler(0, 0, 0, 'YXZ');
-    function getTargetBlock() {
-      rayOrigin.set(player.x, player.y + player.eyeHeight, player.z);
-      rayEuler.set(player.pitch, player.yaw, 0, 'YXZ');
-      rayDir.set(0, 0, -1).applyEuler(rayEuler).normalize();
-      for (let d = 0.1; d <= 4.5; d += 0.08) {
-        const px = rayOrigin.x + rayDir.x * d; const py = rayOrigin.y + rayDir.y * d; const pz = rayOrigin.z + rayDir.z * d;
-        const bx = Math.round(px); const bz = Math.round(pz); const groundY = getGroundHeight(bx, bz);
-        if (py <= groundY) { return { bx, bz, topY: groundY, hit: true }; }
-      }
-      const fbX = Math.round(player.x - Math.sin(player.yaw) * 1.2);
-      const fbZ = Math.round(player.z - Math.cos(player.yaw) * 1.2);
-      return { bx: fbX, bz: fbZ, topY: getGroundHeight(fbX, fbZ), hit: false };
-    }
-
-    function performDig() {
-      const target = getTargetBlock();
-      if (selectedBuildItem !== 'none') {
-        // 防衛アイテム（土嚢・有刺鉄線・梯子）を設置
-        const structMesh = createStructureMesh(selectedBuildItem);
-        structMesh.position.set(target.bx, target.topY, target.bz);
-        scene.add(structMesh);
-        placedStructures.push({ type: selectedBuildItem, x: target.bx, y: target.topY, z: target.bz, mesh: structMesh });
-        return;
-      }
-
-      if (digMode === 'surface') {
-        // 通常の表面削り（0.2ずつ）
-        if (target.topY > MIN_DIG_Y) {
-          const nextY = Math.max(MIN_DIG_Y, roundTo02(target.topY - DIG_STEP));
-          digMap.set(`${target.bx},${target.bz}`, nextY);
-          updateVisibleChunks(player.x, player.z);
-        }
-      } else {
-        // 内部くり抜き（トンネル）モード：指定マスを1.5m分一気にくりぬいて空間を作る
-        const nextY = Math.max(MIN_DIG_Y, roundTo02(target.topY - 1.6));
-        digMap.set(`${target.bx},${target.bz}`, nextY);
-        // 隣接マスも少し掘って人が歩けるトンネル空間にする
-        for (let dx = -1; dx <= 1; dx++) {
-          for (let dz = -1; dz <= 1; dz++) {
-            const nbx = target.bx + dx; const nbz = target.bz + dz;
-            const curH = getGroundHeight(nbx, nbz);
-            if (curH > nextY) { digMap.set(`${nbx},${nbz}`, nextY); }
-          }
-        }
-        updateVisibleChunks(player.x, player.z);
-      }
-    }
-
-    const btnDig = document.getElementById('btn-dig');
-    btnDig.addEventListener('click', (e) => { e.stopPropagation(); performDig(); });
-    btnDig.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); performDig(); }, { passive: false });
-
-    // ジョイスティック＆カメラ回転
-    const joyZone = document.getElementById('joystick-zone'); const joyKnob = document.getElementById('joystick-knob'); let joyTouchId = null;
-    function updateJoystick(clientX, clientY) {
-      const rect = joyZone.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2; const cy = rect.top + rect.height / 2;
-      const maxR = rect.width / 2 - 18; let dx = clientX - cx; let dy = clientY - cy;
-      const dist = Math.hypot(dx, dy);
-      if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
-      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-      input.joyX = dx / maxR; input.joyY = dy / maxR;
-    }
-    function resetJoystick() { joyTouchId = null; joyKnob.style.transform = 'translate(0px, 0px)'; input.joyX = 0; input.joyY = 0; }
-    joyZone.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); if (joyTouchId === null) { joyTouchId = e.changedTouches[0].identifier; updateJoystick(e.changedTouches[0].clientX, e.changedTouches[0].clientY); } }, { passive: false });
-    joyZone.addEventListener('touchmove', (e) => { e.preventDefault(); e.stopPropagation(); for (const t of e.changedTouches) { if (t.identifier === joyTouchId) { updateJoystick(t.clientX, t.clientY); break; } } }, { passive: false });
-    joyZone.addEventListener('touchend', resetJoystick);
-
-    let lookTouchId = null; let lastLookX = 0; let lastLookY = 0; let isMouseLooking = false; const canvasEl = renderer.domElement;
-    canvasEl.addEventListener('touchstart', (e) => { if (lookTouchId === null) { lookTouchId = e.changedTouches[0].identifier; lastLookX = e.changedTouches[0].clientX; lastLookY = e.changedTouches[0].clientY; } }, { passive: true });
-    canvasEl.addEventListener('touchmove', (e) => { for (const t of e.changedTouches) { if (t.identifier === lookTouchId) { rotateCamera(t.clientX - lastLookX, t.clientY - lastLookY); lastLookX = t.clientX; lastLookY = t.clientY; break; } } }, { passive: true });
-    canvasEl.addEventListener('touchend', () => { lookTouchId = null; });
-    canvasEl.addEventListener('mousedown', (e) => { isMouseLooking = true; lastLookX = e.clientX; lastLookY = e.clientY; });
-    window.addEventListener('mousemove', (e) => { if (!isMouseLooking) return; rotateCamera(e.clientX - lastLookX, e.clientY - lastLookY); lastLookX = e.clientX; lastLookY = e.clientY; });
-    window.addEventListener('mouseup', () => { isMouseLooking = false; });
-    function rotateCamera(dx, dy) {
-      player.yaw -= dx * 0.004; player.pitch -= dy * 0.004;
-      player.pitch = Math.max(-Math.PI/2 + 0.02, Math.min(Math.PI/2 - 0.02, player.pitch));
-    }
-
-    const btnDash = document.getElementById('btn-dash'); const btnJump = document.getElementById('btn-jump');
-    function setDash(state) { player.isDashing = state; btnDash.classList.toggle('active', state); }
-    btnDash.addEventListener('click', (e) => { e.stopPropagation(); setDash(!player.isDashing); });
-    function triggerJump() { if (player.onGround) { player.vy = 8.5; player.onGround = false; } }
-    btnJump.addEventListener('click', (e) => { e.stopPropagation(); triggerJump(); });
-
-    // ==========================================
-    // 10. ブロック地形更新
-    // ==========================================
-    const dummy = new THREE.Object3D(); const tmpColor = new THREE.Color();
     function updateVisibleChunks(centerX, centerZ) {
-      const cx = Math.round(centerX); const cz = Math.round(centerZ);
-      let bIdx = 0; let tIdx = 0; let gIdx = 0; let rIdx = 0; let mIdx = 0;
+      const cx = Math.round(centerX), cz = Math.round(centerZ);
+      let bIdx = 0, mIdx = 0;
 
       for (let dx = -VIEW_RADIUS; dx <= VIEW_RADIUS; dx++) {
         for (let dz = -VIEW_RADIUS; dz <= VIEW_RADIUS; dz++) {
           if (Math.hypot(dx, dz) > VIEW_RADIUS) continue;
-          const bx = cx + dx; const bz = cz + dz; const dist = Math.hypot(bx, bz);
-          const key = `${bx},${bz}`; const topY = getGroundHeight(bx, bz);
-          const hN = getGroundHeight(bx, bz - 1); const hS = getGroundHeight(bx, bz + 1);
-          const hE = getGroundHeight(bx + 1, bz); const hW = getGroundHeight(bx - 1, bz);
-          const minNeighbor = Math.min(topY, hN, hS, hE, hW);
+          const bx = cx + dx, bz = cz + dz;
+          const key = `${bx},${bz}`;
+          const topY = getGroundHeight(bx, bz);
 
           if (bIdx < MAX_GROUND_BLOCKS) {
-            dummy.position.set(bx, topY, bz); dummy.scale.set(1, 0.2, 1); dummy.rotation.set(0, 0, 0); dummy.updateMatrix();
+            dummy.position.set(bx, topY, bz);
+            dummy.scale.set(1, 0.2, 1);
+            dummy.updateMatrix();
             groundInst.setMatrixAt(bIdx, dummy.matrix);
-            if (digMap.has(key) && topY < getNaturalHeight(bx, bz) - 0.1) {
-              tmpColor.setRGB(topY <= -3.0 ? 0.32 : 0.46, 0.30, 0.17);
-            } else if (dist < PLAINS_RADIUS) {
-              tmpColor.setRGB(0.33, 0.60, 0.21);
-            } else {
-              tmpColor.setRGB(0.18, 0.43, 0.17);
-            }
+            tmpColor.setRGB(0.33, 0.60, 0.21);
             groundInst.setColorAt(bIdx, tmpColor);
             bIdx++;
           }
-
-          const subTop = roundTo02(topY - 0.2);
-          const subBottom = Math.min(roundTo02(topY - 1.2), roundTo02(minNeighbor - 0.4));
-          const columnHeight = Math.max(0.2, roundTo02(subTop - subBottom));
-
-          if (bIdx < MAX_GROUND_BLOCKS) {
-            dummy.position.set(bx, subTop, bz); dummy.scale.set(1, columnHeight, 1); dummy.rotation.set(0, 0, 0); dummy.updateMatrix();
-            groundInst.setMatrixAt(bIdx, dummy.matrix);
-            tmpColor.setRGB(topY > -2.5 ? 0.46 : 0.34, 0.30, 0.16);
-            groundInst.setColorAt(bIdx, tmpColor);
-            bIdx++;
-          }
-
           if (digOrders.has(key) && mIdx < MAX_ORDER_MARKERS) {
-            dummy.position.set(bx, topY + 0.04, bz); dummy.scale.set(1, 1, 1); dummy.rotation.set(0, 0, 0); dummy.updateMatrix();
-            orderMarkersInst.setMatrixAt(mIdx, dummy.matrix); mIdx++;
+            dummy.position.set(bx, topY + 0.04, bz);
+            dummy.scale.set(1, 1, 1);
+            dummy.updateMatrix();
+            orderMarkersInst.setMatrixAt(mIdx, dummy.matrix);
+            mIdx++;
           }
         }
       }
-
-      groundInst.count = bIdx; groundInst.instanceMatrix.needsUpdate = true;
+      groundInst.count = bIdx;
+      groundInst.instanceMatrix.needsUpdate = true;
       if (groundInst.instanceColor) groundInst.instanceColor.needsUpdate = true;
-      orderMarkersInst.count = mIdx; orderMarkersInst.instanceMatrix.needsUpdate = true;
-      trunkInst.count = tIdx; leavesInst.count = tIdx; trunkInst.instanceMatrix.needsUpdate = true; leavesInst.instanceMatrix.needsUpdate = true;
-      grassInst.count = gIdx; grassInst.instanceMatrix.needsUpdate = true;
-      rockInst.count = rIdx; rockInst.instanceMatrix.needsUpdate = true;
+      orderMarkersInst.count = mIdx;
+      orderMarkersInst.instanceMatrix.needsUpdate = true;
     }
 
+    const dummy = new THREE.Object3D();
+    const tmpColor = new THREE.Color();
+    let lastChunkX = 0, lastChunkZ = 0;
+    updateVisibleChunks(0, 0);
+
     // ==========================================
-    // 11. メインループ
+    // 9. メインループ
     // ==========================================
     const clock = new THREE.Clock();
-    const zoneBadge = document.getElementById('zone-badge');
-    const coordText = document.getElementById('coord-text');
-    const altText = document.getElementById('alt-text');
-    const digText = document.getElementById('dig-text');
-    const squadText = document.getElementById('squad-text');
-    const minimapCanvas = document.getElementById('minimap');
-    const mmCtx = minimapCanvas.getContext('2d');
-
-    let lastChunkX = 0; let lastChunkZ = 0; updateVisibleChunks(0, 0);
 
     function animate() {
       requestAnimationFrame(animate);
-      const dt = Math.min(clock.getDelta(), 0.05); const elapsed = clock.elapsedTime;
-      skyUniforms.uTime.value = elapsed; skyDome.position.set(player.x, player.y, player.z);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
 
-      let fwd = -input.joyY; let right = input.joyX;
+      skyUniforms.uTime.value = elapsed;
+      skyDome.position.set(player.x, player.y, player.z);
+
+      let fwd = -input.joyY, right = input.joyX;
       if (input.keys['KeyW'] || input.keys['ArrowUp']) fwd += 1;
       if (input.keys['KeyS'] || input.keys['ArrowDown']) fwd -= 1;
       if (input.keys['KeyD'] || input.keys['ArrowRight']) right += 1;
@@ -1236,33 +1125,30 @@
       const len = Math.hypot(fwd, right);
       if (len > 1) { fwd /= len; right /= len; }
 
+      // 梯子接触判定（ハシゴブロックの近くだと垂直昇降可能）
+      const pBlockKey = `${Math.round(player.x)},${Math.round(player.y)},${Math.round(player.z)}`;
+      player.onLadder = placedObjects.has(pBlockKey) && placedObjects.get(pBlockKey) === 'ladder';
+
       const speed = player.isDashing ? 18.0 : 6.5;
-      const sinY = Math.sin(player.yaw); const cosY = Math.cos(player.yaw);
-      const vx = (-sinY * fwd + cosY * right) * speed; const vz = (-cosY * fwd - sinY * right) * speed;
-      const nextX = player.x + vx * dt; const nextZ = player.z + vz * dt;
+      const sinY = Math.sin(player.yaw), cosY = Math.cos(player.yaw);
+      const vx = (-sinY * fwd + cosY * right) * speed;
+      const vz = (-cosY * fwd - sinY * right) * speed;
 
-      // 梯子に接触している場合は垂直昇降を可能にする
-      let nearLadder = false;
-      for (const st of placedStructures) {
-        if (st.type === 'ladder' && Math.hypot(player.x - st.x, player.z - st.z) < 1.0 && Math.abs(player.y - st.y) < 1.8) {
-          nearLadder = true; break;
-        }
-      }
-
-      const nextGround = getGroundHeight(nextX, nextZ);
-      if (nextGround - player.y <= 1.2 || nearLadder) {
-        player.x = nextX; player.z = nextZ;
-      }
+      player.x += vx * dt;
+      player.z += vz * dt;
 
       const groundH = getGroundHeight(player.x, player.z);
-      if (nearLadder && (input.keys['Space'] || input.keys['KeyW'])) {
-        player.vy = 5.0; player.onGround = false;
+      if (player.onLadder) {
+        player.vy = fwd * 5.0; // ハシゴ上下移動
+        player.y += player.vy * dt;
+        player.onGround = false;
       } else {
         player.vy -= 24.0 * dt;
+        player.y += player.vy * dt;
+        if (player.y <= groundH) {
+          player.y = groundH; player.vy = 0; player.onGround = true;
+        }
       }
-      player.y += player.vy * dt;
-
-      if (player.y <= groundH) { player.y = groundH; player.vy = 0; player.onGround = true; }
 
       if (Math.abs(player.x - lastChunkX) >= 2 || Math.abs(player.z - lastChunkZ) >= 2) {
         lastChunkX = Math.round(player.x); lastChunkZ = Math.round(player.z);
@@ -1270,17 +1156,14 @@
       }
 
       updateSquadAI(dt, elapsed);
+      updateAnimals(dt, elapsed);
+
       camera.position.set(player.x, player.y + player.eyeHeight, player.z);
       camera.quaternion.setFromEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'));
 
       const target = getTargetBlock();
       digMarker.position.set(target.bx, target.topY - 0.1, target.bz);
 
-      coordText.textContent = `X: ${Math.round(player.x)} / Z: ${Math.round(player.z)}`;
-      altText.textContent = `足元標高(Y): ${player.y.toFixed(1)}`;
-      digText.textContent = `照準: ${digMode === 'surface' ? '表面削り' : '内部くり抜き(トンネル)'}`;
-
-      if (isTacticalOpen) renderTacticalGrid();
       renderer.render(scene, camera);
     }
 
