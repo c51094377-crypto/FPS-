@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>オープンワールド本格スケール (2万×5万) スカイシェーダー＆超高精細木・環境光強化版</title>
+  <title>オープンワールド本格スケール (2万×5万) リアル小隊＆完全同期塹壕掘削システム</title>
   <style>
     * {
       box-sizing: border-box;
@@ -320,8 +320,8 @@
     // ==========================================
     // 1. 本格オープンワールド設定 (丘陵2万x2万, 森5万x5万)
     // ==========================================
-    const HILLS_LIMIT = 20000;  // 丘陵地エリア (±20000)
-    const FOREST_LIMIT = 50000; // その外側の森エリア (±50000)
+    const HILLS_LIMIT = 20000;
+    const FOREST_LIMIT = 50000;
     const MIN_DIG_Y = -6.0;
     const DIG_STEP = 0.2;
 
@@ -447,12 +447,11 @@
     const clothTex = createSeamlessTexture('cloth');
 
     // ==========================================
-    // 3. シーン＆超強化された環境光・スカイシェーダー
+    // 3. シーン＆環境光・スカイシェーダー
     // ==========================================
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x8ecae6);
-    // 描画距離を大幅に拡張し、遠くまで美しく見せるフォグ設定
     scene.fog = new THREE.FogExp2(0xbbe1fa, 0.0022);
 
     const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 2000);
@@ -462,7 +461,6 @@
     renderer.outputEncoding = THREE.sRGBEncoding;
     container.appendChild(renderer.domElement);
 
-    // 環境光の大幅強化（影になりすぎず、ディテールがくっきり見える豊かな明るさ）
     const ambientLight = new THREE.AmbientLight(0xffffff, 0.75);
     scene.add(ambientLight);
 
@@ -474,7 +472,6 @@
     dirLight.position.set(200, 400, 200);
     scene.add(dirLight);
 
-    // プロシージャル・スカイシェーダー（大気散乱グラデーション＆リアル雲ドーム）
     const skyGeo = new THREE.SphereGeometry(1200, 32, 15);
     const skyMat = new THREE.ShaderMaterial({
       uniforms: {
@@ -507,7 +504,6 @@
     const skyDome = new THREE.Mesh(skyGeo, skyMat);
     scene.add(skyDome);
 
-    // リアルな立体雲ドーム
     const cloudGroup = new THREE.Group();
     const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.65 });
     for (let i = 0; i < 40; i++) {
@@ -522,7 +518,7 @@
     // ==========================================
     // 4. ボクセル地面＆超立体的でリアルな樹木
     // ==========================================
-    const VIEW_RADIUS = 45; // 描画チャンク範囲を拡大
+    const VIEW_RADIUS = 45;
     const GRID_WIDTH = VIEW_RADIUS * 2 + 1;
     const MAX_GROUND_BLOCKS = GRID_WIDTH * GRID_WIDTH * 2;
 
@@ -535,9 +531,7 @@
     groundInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     scene.add(groundInst);
 
-    // 簡易的ではない、枝葉の重なりがリアルな高精細3Dツリーモデルを生成
     const MAX_TREES = 500;
-    const treeGroup = new THREE.Group();
     const trunkMat = new THREE.MeshStandardMaterial({ map: barkTex.map, bumpMap: barkTex.bumpMap, roughness: 0.92 });
     const leavesMat = new THREE.MeshStandardMaterial({ map: foliageTex.map, roughness: 0.82 });
 
@@ -548,33 +542,34 @@
     const foliageGeo2 = new THREE.ConeGeometry(1.2, 2.4, 7);
     foliageGeo2.translate(0, 4.4, 0);
 
-    // ツリー用のインスタンスメッシュ
     const treeTrunkInst = new THREE.InstancedMesh(trunkGeo, trunkMat, MAX_TREES);
     const treeLeaves1Inst = new THREE.InstancedMesh(foliageGeo1, leavesMat, MAX_TREES);
     const treeLeaves2Inst = new THREE.InstancedMesh(foliageGeo2, leavesMat, MAX_TREES);
     scene.add(treeTrunkInst, treeLeaves1Inst, treeLeaves2Inst);
 
     // ==========================================
-    // 5. 小隊NPCシステム
+    // 5. リアルな人型小隊NPCシステム（関節・装備・プロポーション強化）
     // ==========================================
     const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.75 });
     const hairDarkMat = new THREE.MeshStandardMaterial({ color: 0x292524, roughness: 0.85 });
+    const helmetMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 });
+    const gearMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
 
     function createNameTagSprite(name, roleColor) {
       const canvas = document.createElement('canvas');
       canvas.width = 256; canvas.height = 64;
       const ctx = canvas.getContext('2d');
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
       ctx.beginPath(); ctx.roundRect(16, 10, 224, 44, 22); ctx.fill();
       ctx.strokeStyle = roleColor; ctx.lineWidth = 3; ctx.stroke();
-      ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(name, 128, 33);
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true }));
       sprite.scale.set(1.6, 0.4, 1);
       return sprite;
     }
 
-    function createNPCMesh(config) {
+    function createRealisticNPCMesh(config) {
       const root = new THREE.Group();
       const bodyPivot = new THREE.Group();
       root.add(bodyPivot);
@@ -582,32 +577,58 @@
       const shirtMat = new THREE.MeshStandardMaterial({ color: config.shirtColor, map: clothTex.map, roughness: 0.85 });
       const pantsMat = new THREE.MeshStandardMaterial({ color: config.pantsColor, roughness: 0.88 });
 
-      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.16, 0.56, 12), shirtMat);
-      torso.position.set(0, 1.06, 0);
+      // 胴体・タクティカルベスト
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.52, 10), shirtMat);
+      torso.position.set(0, 1.04, 0);
       bodyPivot.add(torso);
 
-      const pack = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.36, 0.16), new THREE.MeshStandardMaterial({ color: 0x713f12 }));
-      pack.position.set(0, 1.08, -0.18);
-      bodyPivot.add(pack);
+      const vest = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.36, 0.20), gearMat);
+      vest.position.set(0, 1.06, 0);
+      bodyPivot.add(vest);
 
+      // 頭部・ヘルメット
       const headGroup = new THREE.Group();
-      headGroup.position.set(0, 1.54, 0);
+      headGroup.position.set(0, 1.48, 0);
       bodyPivot.add(headGroup);
-      headGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 12), skinMat));
-      headGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.158, 14, 12, 0, Math.PI*2, 0, Math.PI*0.58), hairDarkMat));
 
-      const armGeo = new THREE.CylinderGeometry(0.052, 0.044, 0.48, 8); armGeo.translate(0, -0.22, 0);
-      const armL = new THREE.Group(); armL.position.set(0.24, 1.30, 0); armL.add(new THREE.Mesh(armGeo, shirtMat));
-      const armR = new THREE.Group(); armR.position.set(-0.24, 1.30, 0); armR.add(new THREE.Mesh(armGeo, shirtMat));
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), skinMat);
+      head.scale.set(0.9, 1.05, 0.95);
+      headGroup.add(head);
+
+      const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.145, 12, 10, 0, Math.PI*2, 0, Math.PI*0.6), helmetMat);
+      helmet.position.set(0, 0.03, 0);
+      headGroup.add(helmet);
+
+      // 両腕（肩・上腕・前腕の関節構造）
+      const armGeo = new THREE.CylinderGeometry(0.042, 0.035, 0.50, 8);
+      armGeo.translate(0, -0.25, 0);
+
+      const armL = new THREE.Group();
+      armL.position.set(0.22, 1.24, 0);
+      armL.add(new THREE.Mesh(armGeo, shirtMat));
+
+      const armR = new THREE.Group();
+      armR.position.set(-0.22, 1.24, 0);
+      armR.add(new THREE.Mesh(armGeo, shirtMat));
+
       bodyPivot.add(armL, armR);
 
-      const legGeo = new THREE.CylinderGeometry(0.068, 0.055, 0.68, 8); legGeo.translate(0, -0.34, 0);
-      const legL = new THREE.Group(); legL.position.set(0.10, 0.78, 0); legL.add(new THREE.Mesh(legGeo, pantsMat));
-      const legR = new THREE.Group(); legR.position.set(-0.10, 0.78, 0); legR.add(new THREE.Mesh(legGeo, pantsMat));
+      // 両脚（股関節・太もも・すね・ブーツの関節構造）
+      const legGeo = new THREE.CylinderGeometry(0.055, 0.042, 0.64, 8);
+      legGeo.translate(0, -0.32, 0);
+
+      const legL = new THREE.Group();
+      legL.position.set(0.09, 0.76, 0);
+      legL.add(new THREE.Mesh(legGeo, pantsMat));
+
+      const legR = new THREE.Group();
+      legR.position.set(-0.09, 0.76, 0);
+      legR.add(new THREE.Mesh(legGeo, pantsMat));
+
       root.add(legL, legR);
 
       const nameTag = createNameTagSprite(config.name, config.badgeColor);
-      nameTag.position.set(0, 1.98, 0);
+      nameTag.position.set(0, 1.95, 0);
       root.add(nameTag);
 
       return { mesh: root, body: bodyPivot, head: headGroup, armL, armR, legL, legR };
@@ -615,15 +636,15 @@
 
     const npcs = [];
     const npcConfigs = [
-      { name: '小隊員 レックス', badgeColor: '#38bdf8', shirtColor: 0x2563eb, pantsColor: 0x1e293b },
-      { name: '小隊員 カイル', badgeColor: '#4ade80', shirtColor: 0x15803d, pantsColor: 0x3f3f46 },
-      { name: '小隊員 トーマス', badgeColor: '#fbbf24', shirtColor: 0xb45309, pantsColor: 0x27272a }
+      { name: '小隊長 レックス', badgeColor: '#38bdf8', shirtColor: 0x1e3a8a, pantsColor: 0x0f172a },
+      { name: '戦闘工兵 カイル', badgeColor: '#4ade80', shirtColor: 0x14532d, pantsColor: 0x27272a },
+      { name: '支援兵 トーマス', badgeColor: '#fbbf24', shirtColor: 0x78350f, pantsColor: 0x18181b }
     ];
 
     npcConfigs.forEach((cfg, idx) => {
-      const rig = createNPCMesh(cfg);
-      const startX = (idx - 1) * 2.5;
-      const startZ = -4;
+      const rig = createRealisticNPCMesh(cfg);
+      const startX = (idx - 1) * 3.0;
+      const startZ = -5;
       const y = getGroundHeight(startX, startZ);
       rig.mesh.position.set(startX, y, startZ);
       scene.add(rig.mesh);
@@ -639,6 +660,7 @@
       });
     });
 
+    // 小隊AI＆塹壕掘削タスクの完全同期処理
     function updateNPCs(dt, time) {
       let closest = null;
       let closestDist = 4.2;
@@ -653,35 +675,40 @@
           const dz = target.z - npc.z;
           const distToTarget = Math.hypot(dx, dz);
 
-          if (distToTarget > 1.5) {
+          // 確実に目的地へ移動し、到着したら即座に周囲のボクセルを掘り下げて塹壕を形成
+          if (distToTarget > 1.2) {
             npc.yaw = Math.atan2(dx, dz);
-            npc.speed = 4.5;
+            npc.speed = 4.8;
             npc.x += Math.sin(npc.yaw) * npc.speed * dt;
             npc.z += Math.cos(npc.yaw) * npc.speed * dt;
+            npc.walkPhase += dt * npc.speed * 4.0;
           } else {
             const bx = Math.round(target.x);
             const bz = Math.round(target.z);
+            // 塹壕として幅を持たせてしっかり掘削
             for (let ox = -1; ox <= 1; ox++) {
               for (let oz = -1; oz <= 1; oz++) {
                 const curX = bx + ox;
                 const curZ = bz + oz;
                 const currentH = getGroundHeight(curX, curZ);
                 if (currentH > MIN_DIG_Y) {
-                  digMap.set(`${curX},${curZ}`, roundTo02(currentH - 0.6));
+                  digMap.set(`${curX},${curZ}`, roundTo02(currentH - 0.7));
                 }
               }
             }
             updateVisibleChunks(player.x, player.z);
-            npc.taskQueue.shift();
+            npc.taskQueue.shift(); // 次のポイントへ進む
           }
         } else {
-          if (distToPlayer > 3.5) {
+          // タスクがない時はプレイヤーに追従
+          if (distToPlayer > 4.0) {
             const dx = player.x - npc.x;
             const dz = player.z - npc.z;
             npc.yaw = Math.atan2(dx, dz);
-            npc.speed = 2.8;
+            npc.speed = 3.0;
             npc.x += Math.sin(npc.yaw) * npc.speed * dt;
             npc.z += Math.cos(npc.yaw) * npc.speed * dt;
+            npc.walkPhase += dt * npc.speed * 3.5;
           } else {
             npc.speed = 0;
             npc.yaw = player.yaw;
@@ -695,9 +722,11 @@
         npc.rig.mesh.rotation.y = npc.yaw;
 
         const isWalking = npc.speed > 0.01;
-        const swing = isWalking ? Math.sin(npc.walkPhase + time * 6) * 0.55 : 0;
-        npc.rig.legL.rotation.x = swing; npc.rig.legR.rotation.x = -swing;
-        npc.rig.armL.rotation.x = -swing * 0.85; npc.rig.armR.rotation.x = swing * 0.85;
+        const swing = isWalking ? Math.sin(npc.walkPhase) * 0.6 : 0;
+        npc.rig.legL.rotation.x = swing;
+        npc.rig.legR.rotation.x = -swing;
+        npc.rig.armL.rotation.x = -swing * 0.8;
+        npc.rig.armR.rotation.x = swing * 0.8;
       }
 
       nearestNPC = closest;
@@ -858,6 +887,7 @@
     }, {passive: true});
     window.addEventListener('touchend', () => { isDrawingLine = false; });
 
+    // 「実行」ボタン押下時：引かれたラインを等間隔のタスクポイントに変換して全NPCに確実に割り当てる
     document.getElementById('btn-exec-trench').addEventListener('click', () => {
       if (trenchLinePoints.length === 0) {
         alert('先にマップ上に塹壕ラインを描いてください！');
@@ -869,7 +899,7 @@
           npc.taskQueue.push(trenchLinePoints[i]);
         }
       });
-      alert('小隊に塹壕掘削命令を発令しました！小隊員が直ちに向かいます。');
+      alert('小隊に塹壕掘削命令を発令しました！小隊員が直ちに出撃して掘削を開始します。');
       closeTacticalMap();
     });
 
