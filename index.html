@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>オープンワールド本格スケール (2万×5万) BF1風ハードコア・雪原塹壕戦</title>
+  <title>オープンワールド本格スケール (2万×5万) 高精度グリッド指定＆マップ拡大機能付き塹壕作戦</title>
   <style>
     * {
       box-sizing: border-box;
@@ -104,14 +104,15 @@
     }
     .tactical-controls {
       display: flex;
-      gap: 12px;
-      margin-top: 16px;
+      gap: 10px;
+      margin-top: 14px;
       flex-wrap: wrap;
       justify-content: center;
+      align-items: center;
     }
     .tactical-btn {
-      padding: 10px 18px;
-      font-size: 13px;
+      padding: 8px 14px;
+      font-size: 12px;
       font-weight: 700;
       border-radius: 8px;
       border: none;
@@ -121,7 +122,26 @@
     #btn-exec-trench { background: #334155; color: #f8fafc; border: 1px solid #64748b; }
     #btn-exec-trench:active { background: #1e293b; }
     #btn-clear-line { background: #7f1d1d; color: #fff; }
+    #btn-zoom-in { background: #0284c7; color: #fff; }
+    #btn-zoom-out { background: #0369a1; color: #fff; }
     #btn-close-map { background: #475569; color: #fff; }
+
+    .depth-selector {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      color: #f8fafc;
+      font-size: 12px;
+      margin-top: 8px;
+    }
+    .depth-selector select {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #64748b;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+    }
 
     /* ミニマップ */
     #minimap-wrapper {
@@ -271,11 +291,24 @@
 
   <!-- タクティカルマップ画面 -->
   <div id="tactical-map-modal">
-    <h2 style="color: #94a3b8; margin: 0 0 6px 0; font-size: 17px;">戦線オペレーションマップ (2万×5万)</h2>
-    <p style="color: #64748b; font-size: 11px; margin: 0 0 12px 0;">マップをドラッグして塹壕ラインを描き、「実行」で小隊が自動で掘削します</p>
+    <h2 style="color: #94a3b8; margin: 0 0 4px 0; font-size: 16px;">戦線オペレーションマップ (グリッド指定・拡大機能)</h2>
+    <p style="color: #64748b; font-size: 11px; margin: 0 0 10px 0;">マップ上で掘削したいマスをクリック・ドラッグして指示ラインを描いてください</p>
     <canvas id="tactical-canvas" width="460" height="460"></canvas>
+    
+    <div class="depth-selector">
+      <label for="trench-depth-select">指定深さ(掘削量):</label>
+      <select id="trench-depth-select">
+        <option value="1.0">浅め (-1.0m)</option>
+        <option value="2.0" selected>標準塹壕 (-2.0m)</option>
+        <option value="3.5">深め (-3.5m)</option>
+        <option value="5.0">トレンチ壕底 (-5.0m)</option>
+      </select>
+    </div>
+
     <div class="tactical-controls">
-      <button id="btn-exec-trench" class="tactical-btn">実行 (小隊で塹壕を掘る)</button>
+      <button id="btn-zoom-in" class="tactical-btn">マップ拡大 (+)</button>
+      <button id="btn-zoom-out" class="tactical-btn">マップ縮小 (-)</button>
+      <button id="btn-exec-trench" class="tactical-btn">実行 (小隊で掘削)</button>
       <button id="btn-clear-line" class="tactical-btn">ライン消去</button>
       <button id="btn-close-map" class="tactical-btn">閉じる</button>
     </div>
@@ -313,7 +346,7 @@
     <button id="btn-jump" class="action-btn">ジャンプ</button>
   </div>
 
-  <div id="help-tip">ミニマップタップで戦術マップを開きラインを描いて塹壕指示</div>
+  <div id="help-tip">ミニマップタップで戦術マップを開きグリッド指定して塹壕指示</div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
@@ -326,7 +359,7 @@
     const DIG_STEP = 0.2;
 
     const digMap = new Map();
-    let trenchLinePoints = [];
+    const plannedTrenchCells = new Set(); // プレイヤーが指示した掘削マス (key: "x,z")
 
     function roundTo02(val) { return Math.round(val * 5) / 5; }
 
@@ -411,23 +444,19 @@
           let r = 210, g = 215, b = 220, bump = 128;
 
           if (type === 'terrain') {
-            // 雪と凍てついた泥土の混ざったハードコアな色彩
             const grain = fine * 0.3 + med * 0.5;
             const val = Math.floor(190 + grain * 50);
             r = val - 10; g = val - 5; b = val + 15;
             bump = Math.floor(grain * 255);
           } else if (type === 'bark') {
-            // 枯れ木・白樺風のダークな樹皮
             const streak = valueNoise(x * 0.3, y * 0.04) * 0.7;
             r = Math.floor(75 + streak * 30); g = Math.floor(70 + streak * 25); b = Math.floor(65 + streak * 20);
             bump = Math.floor(streak * 255);
           } else if (type === 'foliage') {
-            // 凍てついた冬枯れの松葉・針葉樹
             const leaf = fine * 0.4 + med * 0.4;
             r = Math.floor(45 + leaf * 20); g = Math.floor(55 + leaf * 25); b = Math.floor(60 + leaf * 25);
             bump = Math.floor(leaf * 255);
           } else if (type === 'cloth') {
-            // 軍服・コートの重厚なウール素材
             const weave = ((x % 4 === 0 || y % 4 === 0) ? 0.9 : 1.0);
             const v = Math.floor(55 * weave);
             r = v + 10; g = v + 15; b = v + 25;
@@ -456,7 +485,7 @@
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x323e48);
-    scene.fog = new THREE.FogExp2(0x3b4a59, 0.002); // 荒涼とした重厚な霧
+    scene.fog = new THREE.FogExp2(0x3b4a59, 0.002);
 
     const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 2000);
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -476,7 +505,6 @@
     dirLight.position.set(200, 300, 150);
     scene.add(dirLight);
 
-    // BF1スタイルのドラマチックな寒色系大気散乱スカイシェーダー
     const skyGeo = new THREE.SphereGeometry(1200, 32, 15);
     const skyMat = new THREE.ShaderMaterial({
       uniforms: {
@@ -509,7 +537,6 @@
     const skyDome = new THREE.Mesh(skyGeo, skyMat);
     scene.add(skyDome);
 
-    // 戦場のどんよりとした雲ドーム
     const cloudGroup = new THREE.Group();
     const cloudMat = new THREE.MeshLambertMaterial({ color: 0x475569, transparent: true, opacity: 0.5 });
     for (let i = 0; i < 45; i++) {
@@ -554,10 +581,10 @@
     scene.add(treeTrunkInst, treeLeaves1Inst, treeLeaves2Inst);
 
     // ==========================================
-    // 5. スタイリッシュでリアルな兵士モデル（BF1 × スタイリッシュアバター）
+    // 5. 兵士モデル（スタイリッシュ＆リアル）
     // ==========================================
     const skinMat = new THREE.MeshStandardMaterial({ color: 0xd4b28c, roughness: 0.75 });
-    const helmetMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 }); // Stahlhelm風ヘルメット
+    const helmetMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 });
     const coatMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, map: clothTex.map, roughness: 0.8 });
     const gearMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.75 });
 
@@ -580,7 +607,6 @@
       const bodyPivot = new THREE.Group();
       root.add(bodyPivot);
 
-      // コート＆ミリタリージャケット（スタイリッシュ＆重厚感）
       const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.52, 10), coatMat);
       torso.position.set(0, 1.04, 0);
       bodyPivot.add(torso);
@@ -589,7 +615,6 @@
       belt.position.set(0, 0.85, 0);
       bodyPivot.add(belt);
 
-      // 頭部・スチールヘルメット
       const headGroup = new THREE.Group();
       headGroup.position.set(0, 1.48, 0);
       bodyPivot.add(headGroup);
@@ -602,7 +627,6 @@
       helmet.position.set(0, 0.04, 0);
       headGroup.add(helmet);
 
-      // 両腕（肩・上腕・前腕の関節構造）
       const armGeo = new THREE.CylinderGeometry(0.042, 0.035, 0.50, 8);
       armGeo.translate(0, -0.25, 0);
 
@@ -616,7 +640,6 @@
 
       bodyPivot.add(armL, armR);
 
-      // 両脚（股関節・ブーツの関節構造）
       const legGeo = new THREE.CylinderGeometry(0.055, 0.042, 0.64, 8);
       legGeo.translate(0, -0.32, 0);
 
@@ -663,7 +686,7 @@
       });
     });
 
-    // 小隊AI＆塹壕掘削タスクの完全同期処理
+    // 小隊AI＆指定された深さでの正確な掘削同期処理
     function updateNPCs(dt, time) {
       let closest = null;
       let closestDist = 4.2;
@@ -687,14 +710,16 @@
           } else {
             const bx = Math.round(target.x);
             const bz = Math.round(target.z);
+            const targetDepth = target.depth || 2.0;
+
+            // 指定されたマスおよび周辺のセルを指定された深さまで確実に掘削
             for (let ox = -1; ox <= 1; ox++) {
               for (let oz = -1; oz <= 1; oz++) {
                 const curX = bx + ox;
                 const curZ = bz + oz;
-                const currentH = getGroundHeight(curX, curZ);
-                if (currentH > MIN_DIG_Y) {
-                  digMap.set(`${curX},${curZ}`, roundTo02(currentH - 0.7));
-                }
+                const natH = getNaturalHeight(curX, curZ);
+                const desiredH = Math.max(MIN_DIG_Y, natH - targetDepth);
+                digMap.set(`${curX},${curZ}`, roundTo02(desiredH));
               }
             }
             updateVisibleChunks(player.x, player.z);
@@ -737,12 +762,13 @@
     }
 
     // ==========================================
-    // 6. タクティカルマップ＆ミニマップ描画
+    // 6. タクティカルマップ（拡大機能・指定マス表示）
     // ==========================================
     const tacticalModal = document.getElementById('tactical-map-modal');
     const tacticalCanvas = document.getElementById('tactical-canvas');
     const tCtx = tacticalCanvas.getContext('2d');
     let isDrawingLine = false;
+    let tacticalZoomLevel = 1.0; // マップ拡大倍率
 
     function openTacticalMap() {
       tacticalModal.style.display = 'flex';
@@ -756,10 +782,20 @@
     document.getElementById('btn-close-map').addEventListener('click', closeTacticalMap);
     document.getElementById('btn-clear-line').addEventListener('click', () => {
       trenchLinePoints = [];
+      plannedTrenchCells.clear();
       drawTacticalMap();
     });
 
-    const TACTICAL_VIEW_RANGE = 15000;
+    document.getElementById('btn-zoom-in').addEventListener('click', () => {
+      tacticalZoomLevel = Math.max(0.2, tacticalZoomLevel * 0.65); // ズームイン（表示範囲を狭めて拡大）
+      drawTacticalMap();
+    });
+    document.getElementById('btn-zoom-out').addEventListener('click', () => {
+      tacticalZoomLevel = Math.min(5.0, tacticalZoomLevel * 1.5); // ズームアウト
+      drawTacticalMap();
+    });
+
+    const BASE_TACTICAL_RANGE = 12000;
 
     function drawTacticalMap() {
       const w = tacticalCanvas.width;
@@ -769,24 +805,40 @@
       tCtx.fillStyle = '#0f172a';
       tCtx.fillRect(0, 0, w, h);
 
-      const scale = (w / 2) / TACTICAL_VIEW_RANGE;
+      const currentRange = BASE_TACTICAL_RANGE * tacticalZoomLevel;
+      const scale = (w / 2) / currentRange;
       const cx = w / 2;
       const cy = h / 2;
 
       tCtx.fillStyle = '#1e293b';
       tCtx.fillRect(0, 0, w, h);
 
-      tCtx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+      // グリッド線
+      tCtx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
       tCtx.lineWidth = 1;
       for (let gx = 0; gx < w; gx += 40) {
         tCtx.beginPath(); tCtx.moveTo(gx, 0); tCtx.lineTo(gx, h); tCtx.stroke();
         tCtx.beginPath(); tCtx.moveTo(0, gx); tCtx.lineTo(w, gx); tCtx.stroke();
       }
 
+      // プレイヤーが指示した掘削予定マスの表示（視覚化）
+      plannedTrenchCells.forEach(cellKey => {
+        const parts = cellKey.split(',');
+        const wx = parseFloat(parts[0]);
+        const wz = parseFloat(parts[1]);
+        const mx = cx + (wx - player.x) * scale;
+        const mz = cy + (wz - player.z) * scale;
+        if (mx >= 0 && mx <= w && mz >= 0 && mz <= h) {
+          tCtx.fillStyle = 'rgba(250, 204, 21, 0.65)';
+          tCtx.fillRect(mx - 3, mz - 3, 6, 6);
+        }
+      });
+
+      // 計画ラインの描画
       if (trenchLinePoints.length > 0) {
         tCtx.beginPath();
-        tCtx.strokeStyle = '#94a3b8';
-        tCtx.lineWidth = 4;
+        tCtx.strokeStyle = '#facc15';
+        tCtx.lineWidth = 3;
         tCtx.lineCap = 'round';
         for (let i = 0; i < trenchLinePoints.length; i++) {
           const pt = trenchLinePoints[i];
@@ -797,9 +849,11 @@
         tCtx.stroke();
       }
 
+      // プレイヤー位置（赤）
       tCtx.beginPath(); tCtx.arc(cx, cy, 5, 0, Math.PI*2);
       tCtx.fillStyle = '#ef4444'; tCtx.fill();
 
+      // 小隊員位置（青）
       for (const npc of npcs) {
         const nx = cx + (npc.x - player.x) * scale;
         const nz = cy + (npc.z - player.z) * scale;
@@ -823,18 +877,15 @@
       mmCtx.fillStyle = '#1e293b';
       mmCtx.fillRect(0, 0, w, h);
 
-      if (trenchLinePoints.length > 0) {
-        mmCtx.beginPath();
-        mmCtx.strokeStyle = '#94a3b8';
-        mmCtx.lineWidth = 2;
-        for (let i = 0; i < trenchLinePoints.length; i++) {
-          const pt = trenchLinePoints[i];
-          const mx = cx + (pt.x - player.x) * scale;
-          const mz = cy + (pt.z - player.z) * scale;
-          if (i === 0) mmCtx.moveTo(mx, mz); else mmCtx.lineTo(mx, mz);
-        }
-        mmCtx.stroke();
-      }
+      plannedTrenchCells.forEach(cellKey => {
+        const parts = cellKey.split(',');
+        const wx = parseFloat(parts[0]);
+        const wz = parseFloat(parts[1]);
+        const mx = cx + (wx - player.x) * scale;
+        const mz = cy + (wz - player.z) * scale;
+        mmCtx.fillStyle = '#facc15';
+        mmCtx.fillRect(mx - 1.5, mz - 1.5, 3, 3);
+      });
 
       for (const npc of npcs) {
         const nx = cx + (npc.x - player.x) * scale;
@@ -850,12 +901,17 @@
     function addPointFromEvent(canvasX, canvasY) {
       const w = tacticalCanvas.width;
       const h = tacticalCanvas.height;
-      const scale = (w / 2) / TACTICAL_VIEW_RANGE;
+      const currentRange = BASE_TACTICAL_RANGE * tacticalZoomLevel;
+      const scale = (w / 2) / currentRange;
 
       const worldX = player.x + (canvasX - w / 2) / scale;
       const worldZ = player.z + (canvasY - h / 2) / scale;
 
-      if (trenchLinePoints.length === 0 || Math.hypot(worldX - trenchLinePoints[trenchLinePoints.length-1].x, worldZ - trenchLinePoints[trenchLinePoints.length-1].z) > 10) {
+      const bx = Math.round(worldX);
+      const bz = Math.round(worldZ);
+      plannedTrenchCells.add(`${bx},${bz}`);
+
+      if (trenchLinePoints.length === 0 || Math.hypot(worldX - trenchLinePoints[trenchLinePoints.length-1].x, worldZ - trenchLinePoints[trenchLinePoints.length-1].z) > 8) {
         trenchLinePoints.push({ x: worldX, z: worldZ });
         drawTacticalMap();
       }
@@ -887,18 +943,21 @@
     }, {passive: true});
     window.addEventListener('touchend', () => { isDrawingLine = false; });
 
+    // 実行ボタン：指定された深さを適用してNPCにタスクを確実に割り当て
     document.getElementById('btn-exec-trench').addEventListener('click', () => {
       if (trenchLinePoints.length === 0) {
-        alert('先にマップ上に塹壕ラインを描いてください！');
+        alert('先にマップ上で塹壕を掘るマス・ラインを指定してください！');
         return;
       }
+      const selectedDepth = parseFloat(document.getElementById('trench-depth-select').value);
+
       npcs.forEach((npc, idx) => {
         npc.taskQueue = [];
         for (let i = idx; i < trenchLinePoints.length; i += npcs.length) {
-          npc.taskQueue.push(trenchLinePoints[i]);
+          npc.taskQueue.push({ x: trenchLinePoints[i].x, z: trenchLinePoints[i].z, depth: selectedDepth });
         }
       });
-      alert('小隊に塹壕掘削命令を発令しました！小隊員が直ちに出撃して掘削を開始します。');
+      alert(`小隊に深さ ${selectedDepth}m の塹壕掘削命令を発令しました！`);
       closeTacticalMap();
     });
 
@@ -967,7 +1026,7 @@
       if (e.code === 'KeyE') performDig();
       if (e.code === 'KeyF' && nearestNPC) {
         document.getElementById('dialogue-name').textContent = nearestNPC.preset.name;
-        document.getElementById('dialogue-text').textContent = '前線防衛陣地、構築スタンバイよし。指示を頼む。';
+        document.getElementById('dialogue-text').textContent = '指定されたグリッドと深さの陣地構築、いつでも動けます！';
         document.getElementById('dialogue-box').style.display = 'block';
       }
       if (e.code === 'KeyM') openTacticalMap();
