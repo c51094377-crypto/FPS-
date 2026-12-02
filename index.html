@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>オープンワールド本格スケール (2万×5万) 小隊塹壕作戦</title>
+  <title>完全版・超巨大オープンワールド小隊塹壕作戦</title>
   <style>
     * {
       box-sizing: border-box;
@@ -84,7 +84,7 @@
       position: absolute;
       inset: 0;
       z-index: 50;
-      background: rgba(2, 6, 23, 0.92);
+      background: rgba(2, 6, 23, 0.94);
       backdrop-filter: blur(10px);
       display: none;
       flex-direction: column;
@@ -492,7 +492,7 @@
     scene.add(trunkInst, leavesInst);
 
     // ==========================================
-    // 5. 小隊NPCシステム
+    // 5. 小隊NPCシステム（確実な掘削修正版）
     // ==========================================
     const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.75 });
     const hairDarkMat = new THREE.MeshStandardMaterial({ color: 0x292524, roughness: 0.85 });
@@ -645,7 +645,7 @@
     }
 
     // ==========================================
-    // 6. タクティカルマップ
+    // 6. タクティカルマップ＆ミニマップ描画
     // ==========================================
     const tacticalModal = document.getElementById('tactical-map-modal');
     const tacticalCanvas = document.getElementById('tactical-canvas');
@@ -667,7 +667,7 @@
       drawTacticalMap();
     });
 
-    const TACTICAL_VIEW_RANGE = 12000;
+    const TACTICAL_VIEW_RANGE = 15000;
 
     function drawTacticalMap() {
       const w = tacticalCanvas.width;
@@ -683,6 +683,14 @@
 
       tCtx.fillStyle = '#1e293b';
       tCtx.fillRect(0, 0, w, h);
+
+      // グリッド線（広大さを視覚化）
+      tCtx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+      tCtx.lineWidth = 1;
+      for (let gx = 0; gx < w; gx += 40) {
+        tCtx.beginPath(); tCtx.moveTo(gx, 0); tCtx.lineTo(gx, h); tCtx.stroke();
+        tCtx.beginPath(); tCtx.moveTo(0, gx); tCtx.lineTo(w, gx); tCtx.stroke();
+      }
 
       if (trenchLinePoints.length > 0) {
         tCtx.beginPath();
@@ -707,6 +715,45 @@
         tCtx.beginPath(); tCtx.arc(nx, nz, 4, 0, Math.PI*2);
         tCtx.fillStyle = '#38bdf8'; tCtx.fill();
       }
+    }
+
+    const minimapCanvas = document.getElementById('minimap');
+    const mmCtx = minimapCanvas.getContext('2d');
+    const MINIMAP_VIEW_RANGE = 8000;
+
+    function updateMinimap() {
+      const w = minimapCanvas.width;
+      const h = minimapCanvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      const scale = (w / 2) / MINIMAP_VIEW_RANGE;
+
+      mmCtx.clearRect(0, 0, w, h);
+      mmCtx.fillStyle = '#1e293b';
+      mmCtx.fillRect(0, 0, w, h);
+
+      if (trenchLinePoints.length > 0) {
+        mmCtx.beginPath();
+        mmCtx.strokeStyle = '#facc15';
+        mmCtx.lineWidth = 2;
+        for (let i = 0; i < trenchLinePoints.length; i++) {
+          const pt = trenchLinePoints[i];
+          const mx = cx + (pt.x - player.x) * scale;
+          const mz = cy + (pt.z - player.z) * scale;
+          if (i === 0) mmCtx.moveTo(mx, mz); else mmCtx.lineTo(mx, mz);
+        }
+        mmCtx.stroke();
+      }
+
+      for (const npc of npcs) {
+        const nx = cx + (npc.x - player.x) * scale;
+        const nz = cy + (npc.z - player.z) * scale;
+        mmCtx.beginPath(); mmCtx.arc(nx, nz, 2.5, 0, Math.PI*2);
+        mmCtx.fillStyle = '#38bdf8'; mmCtx.fill();
+      }
+
+      mmCtx.beginPath(); mmCtx.arc(cx, cy, 3.5, 0, Math.PI*2);
+      mmCtx.fillStyle = '#ef4444'; mmCtx.fill();
     }
 
     function addPointFromEvent(canvasX, canvasY) {
@@ -911,6 +958,8 @@
     // ==========================================
     const clock = new THREE.Clock();
     let nearestNPC = null;
+    let lastChunkX = 0;
+    let lastChunkZ = 0;
     updateVisibleChunks(0, 0);
 
     function animate() {
@@ -922,7 +971,7 @@
       if (input.keys['KeyW']) fwd += 1; if (input.keys['KeyS']) fwd -= 1;
       if (input.keys['KeyD']) right += 1; if (input.keys['KeyA']) right -= 1;
 
-      const spd = 7.5;
+      const spd = 12.0; // 広大マップ用の移動速度
       const vx = (-Math.sin(player.yaw)*fwd + Math.cos(player.yaw)*right) * spd;
       const vz = (-Math.cos(player.yaw)*fwd - Math.sin(player.yaw)*right) * spd;
       player.x += vx * dt; player.z += vz * dt;
@@ -931,7 +980,14 @@
       player.vy -= 24.0 * dt; player.y += player.vy * dt;
       if (player.y <= groundH) { player.y = groundH; player.vy = 0; player.onGround = true; }
 
+      if (Math.abs(player.x - lastChunkX) >= 4 || Math.abs(player.z - lastChunkZ) >= 4) {
+        lastChunkX = Math.round(player.x);
+        lastChunkZ = Math.round(player.z);
+        updateVisibleChunks(lastChunkX, lastChunkZ);
+      }
+
       updateNPCs(dt, elapsed);
+      updateMinimap();
 
       camera.position.set(player.x, player.y + player.eyeHeight, player.z);
       camera.quaternion.setFromEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'));
