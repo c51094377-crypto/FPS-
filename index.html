@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>広大レクタンギュラーマップ＆正確な戦術ライン塹壕システム</title>
+  <title>超巨大ワールド (2万×5万) 小隊塹壕作戦システム</title>
   <style>
     * {
       box-sizing: border-box;
@@ -61,7 +61,7 @@
     #status-panel {
       top: 16px;
       left: 16px;
-      min-width: 235px;
+      min-width: 250px;
     }
     #zone-badge {
       display: inline-block;
@@ -79,12 +79,12 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* タクティカルマップ画面（正方形のキャンバスで全域を完全表示） */
+    /* タクティカルマップ画面 */
     #tactical-map-modal {
       position: absolute;
       inset: 0;
       z-index: 50;
-      background: rgba(2, 6, 23, 0.9);
+      background: rgba(2, 6, 23, 0.92);
       backdrop-filter: blur(10px);
       display: none;
       flex-direction: column;
@@ -94,8 +94,8 @@
       pointer-events: auto;
     }
     #tactical-canvas {
-      width: min(85vw, 460px);
-      height: min(85vw, 460px);
+      width: min(85vw, 480px);
+      height: min(85vw, 480px);
       background: #0f172a;
       border: 3px solid #38bdf8;
       border-radius: 16px;
@@ -104,12 +104,14 @@
     }
     .tactical-controls {
       display: flex;
-      gap: 14px;
-      margin-top: 18px;
+      gap: 12px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
     }
     .tactical-btn {
-      padding: 12px 22px;
-      font-size: 14px;
+      padding: 10px 18px;
+      font-size: 13px;
       font-weight: 700;
       border-radius: 10px;
       border: none;
@@ -267,20 +269,20 @@
   <div id="canvas-container"></div>
   <div id="crosshair"></div>
 
-  <!-- タクティカルマップ画面（正方形で正確な座標同期） -->
+  <!-- タクティカルマップ画面 -->
   <div id="tactical-map-modal">
-    <h2 style="color: #38bdf8; margin: 0 0 8px 0; font-size: 18px;">タクティカル戦術マップ</h2>
-    <p style="color: #94a3b8; font-size: 12px; margin: 0 0 14px 0;">マップをドラッグして塹壕ラインを描き、「実行」で小隊が掘削します</p>
-    <canvas id="tactical-canvas" width="450" height="450"></canvas>
+    <h2 style="color: #38bdf8; margin: 0 0 6px 0; font-size: 17px;">超巨大戦術マップ (2万×5万)</h2>
+    <p style="color: #94a3b8; font-size: 11px; margin: 0 0 12px 0;">マップをドラッグして塹壕ラインを描き、「実行」で小隊が自動で掘削します</p>
+    <canvas id="tactical-canvas" width="460" height="460"></canvas>
     <div class="tactical-controls">
-      <button id="btn-exec-trench" class="tactical-btn">実行 (塹壕掘削)</button>
+      <button id="btn-exec-trench" class="tactical-btn">実行 (小隊で塹壕を掘る)</button>
       <button id="btn-clear-line" class="tactical-btn">ライン消去</button>
       <button id="btn-close-map" class="tactical-btn">閉じる</button>
     </div>
   </div>
 
   <div id="status-panel" class="hud-panel">
-    <div id="zone-badge">平野・丘陵エリア</div>
+    <div id="zone-badge">丘陵地エリア</div>
     <div class="stat-row" id="coord-text">X: 0 / Z: 0</div>
     <div class="stat-row" id="alt-text">足元標高(Y): 0.0</div>
     <div class="stat-row" id="dig-text">照準の地面: 0.0 (上限 -6.0)</div>
@@ -297,7 +299,7 @@
       <span id="dialogue-name">小隊メンバー</span>
       <button id="dialogue-close">閉じる</button>
     </div>
-    <div id="dialogue-text">了解！いつでも作戦開始できます。</div>
+    <div id="dialogue-text">了解！指示されたラインを確実に掘り下げます。</div>
   </div>
 
   <div id="joystick-zone">
@@ -316,12 +318,10 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
     // ==========================================
-    // 1. レクタンギュラー（長方形）マップ設定
+    // 1. 超巨大ワールド設定 (丘陵20000x20000, 森50000x50000)
     // ==========================================
-    const WORLD_WIDTH = 4000;   // X軸方向の広さ (±2000)
-    const WORLD_DEPTH = 4000;   // Z軸方向の広さ (±2000)
-    const PLAINS_LIMIT = 1000;  // 中央の平野エリア
-    const FOREST_LIMIT = 2000;  // その外側の森林エリア
+    const HILLS_LIMIT = 20000;  // 丘陵地エリア (±20000)
+    const FOREST_LIMIT = 50000; // その外側の森エリア (±50000)
     const MIN_DIG_Y = -6.0;
     const DIG_STEP = 0.2;
 
@@ -364,19 +364,19 @@
     function getNaturalHeight(bx, bz) {
       const absX = Math.abs(bx);
       const absZ = Math.abs(bz);
-      const maxDist = Math.max(absX, absZ); // レクタンギュラー（四角形ベース）の判定
+      const maxDist = Math.max(absX, absZ);
 
-      const spawnFlatten = Math.min(1.0, Math.max(0.0, (maxDist - 15) / 70));
-      const hills = (fbm(bx * 0.008, bz * 0.008, 3) - 0.35) * 14;
+      const spawnFlatten = Math.min(1.0, Math.max(0.0, (maxDist - 15) / 80));
+      const hills = (fbm(bx * 0.002, bz * 0.002, 3) - 0.35) * 24;
       let h = hills * spawnFlatten;
 
-      if (maxDist > PLAINS_LIMIT) {
-        const fFactor = Math.min(1.0, (maxDist - PLAINS_LIMIT) / 1000);
-        h += fFactor * ((fbm(bx * 0.01 + 40, bz * 0.01 + 40, 3) - 0.3) * 28);
+      if (maxDist > HILLS_LIMIT) {
+        const fFactor = Math.min(1.0, (maxDist - HILLS_LIMIT) / 15000);
+        h += fFactor * ((fbm(bx * 0.005 + 40, bz * 0.005 + 40, 3) - 0.3) * 45);
       }
       if (maxDist > FOREST_LIMIT) {
         const mDist = maxDist - FOREST_LIMIT;
-        h += Math.pow(mDist / 120, 1.45) * 18;
+        h += Math.pow(mDist / 400, 1.45) * 30;
       }
       return roundTo02(h);
     }
@@ -452,9 +452,9 @@
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x8ecae6);
-    scene.fog = new THREE.FogExp2(0x9bd4f5, 0.012);
+    scene.fog = new THREE.FogExp2(0x9bd4f5, 0.008);
 
-    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 300);
+    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 400);
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
@@ -492,11 +492,10 @@
     scene.add(trunkInst, leavesInst);
 
     // ==========================================
-    // 5. 小隊NPCシステム
+    // 5. 小隊NPCシステム（確実な掘削修正版）
     // ==========================================
     const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.75 });
     const hairDarkMat = new THREE.MeshStandardMaterial({ color: 0x292524, roughness: 0.85 });
-    const bootMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
 
     function createNameTagSprite(name, roleColor) {
       const canvas = document.createElement('canvas');
@@ -585,33 +584,42 @@
         const distToPlayer = Math.hypot(npc.x - player.x, npc.z - player.z);
         if (distToPlayer < closestDist) { closestDist = distToPlayer; closest = npc; }
 
+        // 塹壕タスク処理
         if (npc.taskQueue.length > 0) {
           const target = npc.taskQueue[0];
           const dx = target.x - npc.x;
           const dz = target.z - npc.z;
           const distToTarget = Math.hypot(dx, dz);
 
-          if (distToTarget > 0.8) {
+          // 到着判定を少し広め(1.5m)にして確実に処理させる
+          if (distToTarget > 1.5) {
             npc.yaw = Math.atan2(dx, dz);
-            npc.speed = 3.5;
+            npc.speed = 4.5;
             npc.x += Math.sin(npc.yaw) * npc.speed * dt;
             npc.z += Math.cos(npc.yaw) * npc.speed * dt;
           } else {
+            // 到着したら確実にその周囲のブロックを掘り下げる
             const bx = Math.round(target.x);
             const bz = Math.round(target.z);
-            const currentH = getGroundHeight(bx, bz);
-            if (currentH > MIN_DIG_Y) {
-              digMap.set(`${bx},${bz}`, roundTo02(currentH - 0.4));
-              updateVisibleChunks(player.x, player.z);
+            for (let ox = -1; ox <= 1; ox++) {
+              for (let oz = -1; oz <= 1; oz++) {
+                const curX = bx + ox;
+                const curZ = bz + oz;
+                const currentH = getGroundHeight(curX, curZ);
+                if (currentH > MIN_DIG_Y) {
+                  digMap.set(`${curX},${curZ}`, roundTo02(currentH - 0.6));
+                }
+              }
             }
-            npc.taskQueue.shift();
+            updateVisibleChunks(player.x, player.z);
+            npc.taskQueue.shift(); // 次のタスクへ
           }
         } else {
           if (distToPlayer > 3.5) {
             const dx = player.x - npc.x;
             const dz = player.z - npc.z;
             npc.yaw = Math.atan2(dx, dz);
-            npc.speed = 2.4;
+            npc.speed = 2.8;
             npc.x += Math.sin(npc.yaw) * npc.speed * dt;
             npc.z += Math.cos(npc.yaw) * npc.speed * dt;
           } else {
@@ -640,7 +648,7 @@
     }
 
     // ==========================================
-    // 6. タクティカルマップ（座標ズレ完全修正版）
+    // 6. タクティカルマップ（プレイヤー中心の戦術ビュー）
     // ==========================================
     const tacticalModal = document.getElementById('tactical-map-modal');
     const tacticalCanvas = document.getElementById('tactical-canvas');
@@ -662,7 +670,9 @@
       drawTacticalMap();
     });
 
-    // レクタンギュラー（長方形）ワールド全体を正方形キャンバスに正確に投影する変換関数
+    // プレイヤー周辺の広範囲（半径10,000m分）を映し出す戦術マップ
+    const TACTICAL_VIEW_RANGE = 12000;
+
     function drawTacticalMap() {
       const w = tacticalCanvas.width;
       const h = tacticalCanvas.height;
@@ -671,19 +681,13 @@
       tCtx.fillStyle = '#0f172a';
       tCtx.fillRect(0, 0, w, h);
 
-      // マップ全域（±WORLD_WIDTH, ±WORLD_DEPTH）をキャンバスにフィットさせるスケール
-      const scaleX = w / WORLD_WIDTH;
-      const scaleZ = h / WORLD_DEPTH;
+      const scale = (w / 2) / TACTICAL_VIEW_RANGE;
       const cx = w / 2;
       const cy = h / 2;
 
-      // 森林ゾーン（四角形エリア）
-      tCtx.fillStyle = '#166534';
-      tCtx.fillRect(cx - FOREST_LIMIT * scaleX, cy - FOREST_LIMIT * scaleZ, FOREST_LIMIT * 2 * scaleX, FOREST_LIMIT * 2 * scaleZ);
-
-      // 平野ゾーン（中央の四角形エリア）
-      tCtx.fillStyle = '#4ade80';
-      tCtx.fillRect(cx - PLAINS_LIMIT * scaleX, cy - PLAINS_LIMIT * scaleZ, PLAINS_LIMIT * 2 * scaleX, PLAINS_LIMIT * 2 * scaleZ);
+      // マップ背景（丘陵地帯を緑で表現）
+      tCtx.fillStyle = '#1e293b';
+      tCtx.fillRect(0, 0, w, h);
 
       // 作戦ラインの描画
       if (trenchLinePoints.length > 0) {
@@ -693,24 +697,22 @@
         tCtx.lineCap = 'round';
         for (let i = 0; i < trenchLinePoints.length; i++) {
           const pt = trenchLinePoints[i];
-          const mx = cx + pt.x * scaleX;
-          const mz = cy + pt.z * scaleZ;
+          const mx = cx + (pt.x - player.x) * scale;
+          const mz = cy + (pt.z - player.z) * scale;
           if (i === 0) tCtx.moveTo(mx, mz); else tCtx.lineTo(mx, mz);
         }
         tCtx.stroke();
       }
 
-      // プレイヤー位置
-      const px = cx + player.x * scaleX;
-      const pz = cy + player.z * scaleZ;
-      tCtx.beginPath(); tCtx.arc(px, pz, 4.5, 0, Math.PI*2);
+      // プレイヤー位置（中央固定）
+      tCtx.beginPath(); tCtx.arc(cx, cy, 5, 0, Math.PI*2);
       tCtx.fillStyle = '#ef4444'; tCtx.fill();
 
       // NPC位置
       for (const npc of npcs) {
-        const nx = cx + npc.x * scaleX;
-        const nz = cy + npc.z * scaleZ;
-        tCtx.beginPath(); tCtx.arc(nx, nz, 3.5, 0, Math.PI*2);
+        const nx = cx + (npc.x - player.x) * scale;
+        const nz = cy + (npc.z - player.z) * scale;
+        tCtx.beginPath(); tCtx.arc(nx, nz, 4, 0, Math.PI*2);
         tCtx.fillStyle = '#38bdf8'; tCtx.fill();
       }
     }
@@ -718,14 +720,13 @@
     function addPointFromEvent(canvasX, canvasY) {
       const w = tacticalCanvas.width;
       const h = tacticalCanvas.height;
-      const scaleX = w / WORLD_WIDTH;
-      const scaleZ = h / WORLD_DEPTH;
+      const scale = (w / 2) / TACTICAL_VIEW_RANGE;
 
-      // タップされたキャンバス上のピクセル位置を、正確なワールド座標 (X, Z) に逆変換
-      const worldX = (canvasX - w / 2) / scaleX;
-      const worldZ = (canvasY - h / 2) / scaleZ;
+      // タップ位置からワールド座標を正確に算出
+      const worldX = player.x + (canvasX - w / 2) / scale;
+      const worldZ = player.z + (canvasY - h / 2) / scale;
 
-      if (trenchLinePoints.length === 0 || Math.hypot(worldX - trenchLinePoints[trenchLinePoints.length-1].x, worldZ - trenchLinePoints[trenchLinePoints.length-1].z) > 4) {
+      if (trenchLinePoints.length === 0 || Math.hypot(worldX - trenchLinePoints[trenchLinePoints.length-1].x, worldZ - trenchLinePoints[trenchLinePoints.length-1].z) > 10) {
         trenchLinePoints.push({ x: worldX, z: worldZ });
         drawTacticalMap();
       }
@@ -768,7 +769,7 @@
           npc.taskQueue.push(trenchLinePoints[i]);
         }
       });
-      alert('小隊に塹壕掘削命令を発令しました！');
+      alert('小隊に塹壕掘削命令を発令しました！小隊員が直ちに向かいます。');
       closeTacticalMap();
     });
 
@@ -791,7 +792,7 @@
           if (bIdx < MAX_GROUND_BLOCKS) {
             dummy.position.set(bx, topY, bz); dummy.scale.set(1, 0.2, 1); dummy.updateMatrix();
             groundInst.setMatrixAt(bIdx, dummy.matrix);
-            if (maxDist < PLAINS_LIMIT) tmpColor.setRGB(0.34, 0.65, 0.22);
+            if (maxDist < HILLS_LIMIT) tmpColor.setRGB(0.34, 0.65, 0.22);
             else tmpColor.setRGB(0.18, 0.44, 0.17);
             groundInst.setColorAt(bIdx, tmpColor);
             bIdx++;
@@ -830,9 +831,8 @@
       if (e.code === 'Space') { if (player.onGround) { player.vy = 8.5; player.onGround = false; } }
       if (e.code === 'KeyE') performDig();
       if (e.code === 'KeyF' && nearestNPC) {
-        activeTalkingNPC = nearestNPC;
         document.getElementById('dialogue-name').textContent = nearestNPC.preset.name;
-        document.getElementById('dialogue-text').textContent = '了解！小隊行動の準備はいつでもできています。';
+        document.getElementById('dialogue-text').textContent = '小隊行動スタンバイよし！マップから指示を頼むぜ。';
         document.getElementById('dialogue-box').style.display = 'block';
       }
       if (e.code === 'KeyM') openTacticalMap();
@@ -921,7 +921,6 @@
     // ==========================================
     const clock = new THREE.Clock();
     let nearestNPC = null;
-    let activeTalkingNPC = null;
     updateVisibleChunks(0, 0);
 
     function animate() {
@@ -933,7 +932,7 @@
       if (input.keys['KeyW']) fwd += 1; if (input.keys['KeyS']) fwd -= 1;
       if (input.keys['KeyD']) right += 1; if (input.keys['KeyA']) right -= 1;
 
-      const spd = 6.5;
+      const spd = 7.5;
       const vx = (-Math.sin(player.yaw)*fwd + Math.cos(player.yaw)*right) * spd;
       const vz = (-Math.cos(player.yaw)*fwd - Math.sin(player.yaw)*right) * spd;
       player.x += vx * dt; player.z += vz * dt;
