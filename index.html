@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>超巨大ワールド (2万×5万) 小隊塹壕作戦システム</title>
+  <title>オープンワールド本格スケール (2万×5万) 小隊塹壕作戦</title>
   <style>
     * {
       box-sizing: border-box;
@@ -271,7 +271,7 @@
 
   <!-- タクティカルマップ画面 -->
   <div id="tactical-map-modal">
-    <h2 style="color: #38bdf8; margin: 0 0 6px 0; font-size: 17px;">超巨大戦術マップ (2万×5万)</h2>
+    <h2 style="color: #38bdf8; margin: 0 0 6px 0; font-size: 17px;">オープンワールド戦術マップ (2万×5万)</h2>
     <p style="color: #94a3b8; font-size: 11px; margin: 0 0 12px 0;">マップをドラッグして塹壕ラインを描き、「実行」で小隊が自動で掘削します</p>
     <canvas id="tactical-canvas" width="460" height="460"></canvas>
     <div class="tactical-controls">
@@ -318,7 +318,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
     // ==========================================
-    // 1. 超巨大ワールド設定 (丘陵20000x20000, 森50000x50000)
+    // 1. 本格オープンワールド設定 (丘陵2万x2万, 森5万x5万)
     // ==========================================
     const HILLS_LIMIT = 20000;  // 丘陵地エリア (±20000)
     const FOREST_LIMIT = 50000; // その外側の森エリア (±50000)
@@ -492,7 +492,7 @@
     scene.add(trunkInst, leavesInst);
 
     // ==========================================
-    // 5. 小隊NPCシステム（確実な掘削修正版）
+    // 5. 小隊NPCシステム
     // ==========================================
     const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.75 });
     const hairDarkMat = new THREE.MeshStandardMaterial({ color: 0x292524, roughness: 0.85 });
@@ -584,21 +584,18 @@
         const distToPlayer = Math.hypot(npc.x - player.x, npc.z - player.z);
         if (distToPlayer < closestDist) { closestDist = distToPlayer; closest = npc; }
 
-        // 塹壕タスク処理
         if (npc.taskQueue.length > 0) {
           const target = npc.taskQueue[0];
           const dx = target.x - npc.x;
           const dz = target.z - npc.z;
           const distToTarget = Math.hypot(dx, dz);
 
-          // 到着判定を少し広め(1.5m)にして確実に処理させる
           if (distToTarget > 1.5) {
             npc.yaw = Math.atan2(dx, dz);
             npc.speed = 4.5;
             npc.x += Math.sin(npc.yaw) * npc.speed * dt;
             npc.z += Math.cos(npc.yaw) * npc.speed * dt;
           } else {
-            // 到着したら確実にその周囲のブロックを掘り下げる
             const bx = Math.round(target.x);
             const bz = Math.round(target.z);
             for (let ox = -1; ox <= 1; ox++) {
@@ -612,7 +609,7 @@
               }
             }
             updateVisibleChunks(player.x, player.z);
-            npc.taskQueue.shift(); // 次のタスクへ
+            npc.taskQueue.shift();
           }
         } else {
           if (distToPlayer > 3.5) {
@@ -648,7 +645,7 @@
     }
 
     // ==========================================
-    // 6. タクティカルマップ（プレイヤー中心の戦術ビュー）
+    // 6. タクティカルマップ
     // ==========================================
     const tacticalModal = document.getElementById('tactical-map-modal');
     const tacticalCanvas = document.getElementById('tactical-canvas');
@@ -670,7 +667,6 @@
       drawTacticalMap();
     });
 
-    // プレイヤー周辺の広範囲（半径10,000m分）を映し出す戦術マップ
     const TACTICAL_VIEW_RANGE = 12000;
 
     function drawTacticalMap() {
@@ -685,11 +681,9 @@
       const cx = w / 2;
       const cy = h / 2;
 
-      // マップ背景（丘陵地帯を緑で表現）
       tCtx.fillStyle = '#1e293b';
       tCtx.fillRect(0, 0, w, h);
 
-      // 作戦ラインの描画
       if (trenchLinePoints.length > 0) {
         tCtx.beginPath();
         tCtx.strokeStyle = '#facc15';
@@ -704,11 +698,9 @@
         tCtx.stroke();
       }
 
-      // プレイヤー位置（中央固定）
       tCtx.beginPath(); tCtx.arc(cx, cy, 5, 0, Math.PI*2);
       tCtx.fillStyle = '#ef4444'; tCtx.fill();
 
-      // NPC位置
       for (const npc of npcs) {
         const nx = cx + (npc.x - player.x) * scale;
         const nz = cy + (npc.z - player.z) * scale;
@@ -722,7 +714,6 @@
       const h = tacticalCanvas.height;
       const scale = (w / 2) / TACTICAL_VIEW_RANGE;
 
-      // タップ位置からワールド座標を正確に算出
       const worldX = player.x + (canvasX - w / 2) / scale;
       const worldZ = player.z + (canvasY - h / 2) / scale;
 
@@ -868,7 +859,6 @@
       document.getElementById('dialogue-box').style.display = 'none';
     });
 
-    // ジョイスティック・視点ドラッグ
     const joyZone = document.getElementById('joystick-zone');
     const joyKnob = document.getElementById('joystick-knob');
     let joyTouchId = null;
