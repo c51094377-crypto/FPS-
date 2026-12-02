@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>本格ボクセル・マインクラフト風ワールド</title>
+  <title>リアル質感ボクセル地面＆野生動物3Dワールド</title>
   <style>
     * {
       box-sizing: border-box;
@@ -18,7 +18,7 @@
       height: 100%;
       overflow: hidden;
       background-color: #87ceeb;
-      font-family: 'Segoe UI', sans-serif;
+      font-family: 'Segoe UI', 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
     }
     #canvas-container {
       position: absolute;
@@ -29,10 +29,10 @@
     .hud-panel {
       position: absolute;
       z-index: 10;
-      background: rgba(15, 23, 42, 0.8);
+      background: rgba(15, 23, 42, 0.78);
       backdrop-filter: blur(6px);
       color: #f8fafc;
-      border: 1px solid rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.22);
       border-radius: 12px;
       padding: 10px 14px;
       pointer-events: none;
@@ -41,7 +41,7 @@
     #status-panel {
       top: 16px;
       left: 16px;
-      min-width: 230px;
+      min-width: 225px;
     }
     #zone-badge {
       display: inline-block;
@@ -50,7 +50,7 @@
       padding: 3px 10px;
       border-radius: 999px;
       margin-bottom: 6px;
-      background: #22c55e;
+      background: #4ade80;
       color: #052e16;
     }
     .stat-row {
@@ -67,23 +67,23 @@
     }
     #minimap {
       display: block;
-      width: 130px;
-      height: 130px;
+      width: 120px;
+      height: 120px;
       border-radius: 8px;
       background: #0f172a;
     }
     #minimap-label {
-      font-size: 11px;
+      font-size: 10px;
       color: #cbd5e1;
       margin-top: 4px;
     }
 
     #joystick-zone {
       position: absolute;
-      bottom: 28px;
-      left: 28px;
-      width: 130px;
-      height: 130px;
+      bottom: 24px;
+      left: 24px;
+      width: 124px;
+      height: 124px;
       z-index: 20;
       border-radius: 50%;
       background: rgba(255, 255, 255, 0.16);
@@ -93,36 +93,37 @@
       justify-content: center;
     }
     #joystick-knob {
-      width: 54px;
-      height: 54px;
+      width: 50px;
+      height: 50px;
       border-radius: 50%;
       background: rgba(255, 255, 255, 0.85);
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
       transform: translate(0px, 0px);
-      transition: transform 0.05s linear;
     }
 
     #action-buttons {
       position: absolute;
-      bottom: 28px;
-      right: 28px;
+      bottom: 24px;
+      right: 24px;
       z-index: 20;
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
     .action-btn {
-      width: 72px;
-      height: 72px;
+      width: 68px;
+      height: 68px;
       border-radius: 50%;
       border: 2px solid rgba(255, 255, 255, 0.45);
-      background: rgba(15, 23, 42, 0.75);
+      background: rgba(15, 23, 42, 0.78);
       color: #fff;
       font-size: 12px;
       font-weight: 700;
       display: flex;
       align-items: center;
       justify-content: center;
+      text-align: center;
+      line-height: 1.2;
       cursor: pointer;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
     }
@@ -134,7 +135,10 @@
     #btn-dig {
       background: rgba(180, 83, 9, 0.9);
       border-color: #f59e0b;
-      font-size: 11px;
+    }
+    #btn-dig:active {
+      background: rgba(245, 158, 11, 0.95);
+      color: #0f172a;
     }
 
     #help-tip {
@@ -144,8 +148,8 @@
       transform: translateX(-50%);
       z-index: 10;
       font-size: 12px;
-      color: rgba(255, 255, 255, 0.9);
-      background: rgba(15, 23, 42, 0.75);
+      color: rgba(255, 255, 255, 0.92);
+      background: rgba(15, 23, 42, 0.65);
       padding: 6px 14px;
       border-radius: 999px;
       pointer-events: none;
@@ -153,10 +157,10 @@
     }
 
     @media (max-width: 600px) {
-      #minimap { width: 100px; height: 100px; }
-      #joystick-zone { width: 110px; height: 110px; bottom: 20px; left: 20px; }
+      #minimap { width: 96px; height: 96px; }
+      #joystick-zone { width: 108px; height: 108px; bottom: 18px; left: 18px; }
       #joystick-knob { width: 44px; height: 44px; }
-      .action-btn { width: 62px; height: 62px; font-size: 11px; }
+      .action-btn { width: 60px; height: 60px; font-size: 11px; }
       #help-tip { display: none; }
     }
   </style>
@@ -165,15 +169,16 @@
   <div id="canvas-container"></div>
 
   <div id="status-panel" class="hud-panel">
-    <div id="zone-badge">平野・丘陵エリア</div>
+    <div id="zone-badge">平野・丘陵 (4000×4000)</div>
     <div class="stat-row" id="coord-text">X: 0 / Z: 0</div>
-    <div class="stat-row" id="alt-text">標高(Y): 0.0</div>
-    <div class="stat-row" id="dig-text">照準の高さ: 0.0</div>
+    <div class="stat-row" id="alt-text">足元標高(Y): 0.0</div>
+    <div class="stat-row" id="dig-text">照準の地面: 0.0 (上限 -6.0)</div>
+    <div class="stat-row" id="wildlife-text">野生動物: 周囲を探索中</div>
   </div>
 
   <div id="minimap-wrapper" class="hud-panel">
-    <canvas id="minimap" width="130" height="130"></canvas>
-    <div id="minimap-label">緑:平野 / 灰:山</div>
+    <canvas id="minimap" width="120" height="120"></canvas>
+    <div id="minimap-label">白点:オオカミ / 黄点:シカ</div>
   </div>
 
   <div id="joystick-zone">
@@ -181,25 +186,24 @@
   </div>
 
   <div id="action-buttons">
-    <button id="btn-dig" class="action-btn">地面を掘る<br>(-1)</button>
+    <button id="btn-dig" class="action-btn">掘削<br>(-0.5)</button>
     <button id="btn-dash" class="action-btn">ダッシュ</button>
     <button id="btn-jump" class="action-btn">ジャンプ</button>
   </div>
 
-  <div id="help-tip">画面ドラッグで視点 ／ 黄色い枠線の場所を掘削ボタンで掘れます</div>
+  <div id="help-tip">画面ドラッグで視点 ／ 黄色枠の地面を「掘削(-0.5)」またはEキーで掘れます</div>
 
-  <!-- Three.js CDN -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
     // ==========================================
-    // 1. マップ範囲とボクセル地形設定
+    // 1. マップ設定（平野4000x4000 → 森+2500 → 山岳）
     // ==========================================
-    const MAP_SIZE = 120; // チャンク範囲（マイクラ風にグリッド管理）
-    const CHUNK_RADIUS = 60;
-    
-    // 各マスの高さを管理 (key: "x,z" -> value: 頂点の高さ)
-    const heightMap = new Map();
-    const minHeightLimit = -6; // 最大Y-6まで
+    const PLAINS_RADIUS = 2000;   // 半径2000（4000×4000）が平野・丘陵
+    const FOREST_RADIUS = 4500;   // +2500（半径2000〜4500）が森
+    const WORLD_MAX_RADIUS = 6200;// それ以上が山岳
+    const MIN_DIG_Y = -6.0;       // 掘削の下限
+
+    const digMap = new Map();
 
     function hash2D(x, z) {
       const n = Math.sin(x * 127.1 + z * 311.7) * 43758.5453123;
@@ -220,130 +224,623 @@
       return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
     }
 
-    function fbm(x, z) {
-      return valueNoise(x * 0.03, z * 0.03) * 8 + valueNoise(x * 0.1, z * 0.1) * 3;
-    }
-
-    function getNaturalHeight(x, z) {
-      const dist = Math.hypot(x, z);
-      let h = Math.round(fbm(x, z));
-      if (dist > 45) {
-        h += Math.round((dist - 45) * 0.25); // 外側は山
+    function fbm(x, z, octaves = 3) {
+      let value = 0;
+      let amp = 0.5;
+      let freq = 1.0;
+      for (let i = 0; i < octaves; i++) {
+        value += amp * valueNoise(x * freq, z * freq);
+        freq *= 2.03;
+        amp *= 0.5;
       }
-      return Math.max(minHeightLimit, Math.min(15, h));
+      return value;
     }
 
-    function getHeight(x, z) {
-      const key = `${Math.round(x)},${Math.round(z)}`;
-      if (heightMap.has(key)) return heightMap.get(key);
-      const nat = getNaturalHeight(x, z);
-      heightMap.set(key, nat);
-      return nat;
+    function getNaturalHeight(bx, bz) {
+      const dist = Math.hypot(bx, bz);
+      const spawnFlatten = Math.min(1.0, Math.max(0.0, (dist - 14) / 65));
+
+      const hills = (fbm(bx * 0.008, bz * 0.008, 3) - 0.35) * 14;
+      const bumps = (fbm(bx * 0.03 + 11, bz * 0.03 - 7, 2) - 0.5) * 4;
+      let h = (hills + bumps) * spawnFlatten;
+
+      if (dist > PLAINS_RADIUS) {
+        const fFactor = Math.min(1.0, (dist - PLAINS_RADIUS) / 2500);
+        h += fFactor * ((fbm(bx * 0.01 + 40, bz * 0.01 + 40, 3) - 0.3) * 28);
+      }
+      if (dist > FOREST_RADIUS) {
+        const mDist = dist - FOREST_RADIUS;
+        h += Math.pow(mDist / 180, 1.45) * 20 + fbm(bx * 0.012 - 20, bz * 0.012 + 15, 3) * (mDist * 0.25);
+      }
+      return Math.round(h * 2) / 2;
+    }
+
+    function getGroundHeight(x, z) {
+      const bx = Math.round(x);
+      const bz = Math.round(z);
+      const key = `${bx},${bz}`;
+      if (digMap.has(key)) return digMap.get(key);
+      return getNaturalHeight(bx, bz);
     }
 
     // ==========================================
-    // 2. シーン・レンダラー初期化
+    // 2. CC0相当プロシージャルPBRテクスチャ生成（リアルな地表・樹皮・毛皮質感）
+    // ==========================================
+    function createSeamlessTexture(type) {
+      const size = 256;
+      const colorCanvas = document.createElement('canvas');
+      colorCanvas.width = size;
+      colorCanvas.height = size;
+      const ctx = colorCanvas.getContext('2d');
+
+      const bumpCanvas = document.createElement('canvas');
+      bumpCanvas.width = size;
+      bumpCanvas.height = size;
+      const bCtx = bumpCanvas.getContext('2d');
+
+      const imgData = ctx.createImageData(size, size);
+      const bumpData = bCtx.createImageData(size, size);
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const idx = (y * size + x) * 4;
+          // 周期ノイズでシームレス（繋ぎ目なし）な質感を作る
+          const nx = Math.sin((x / size) * Math.PI * 2) * 3.5;
+          const ny = Math.cos((y / size) * Math.PI * 2) * 3.5;
+          const fine = hash2D(x * 0.7, y * 0.7);
+          const med = valueNoise(x * 0.12 + nx, y * 0.12 + ny);
+          const coarse = valueNoise(x * 0.04, y * 0.04);
+
+          let r = 128, g = 128, b = 128, bump = 128;
+
+          if (type === 'terrain') {
+            // リアルな土粒・草繊維・岩肌のディテール（ベース白系にしてInstanceColorと乗算）
+            const grain = fine * 0.22 + med * 0.48 + coarse * 0.30;
+            const val = Math.floor(175 + grain * 80);
+            r = val;
+            g = Math.min(255, val + 6);
+            b = Math.max(0, val - 8);
+            bump = Math.floor(grain * 255);
+          } else if (type === 'bark') {
+            // 縦筋の入ったリアルな樹皮テクスチャ
+            const streak = valueNoise(x * 0.25, y * 0.03) * 0.65 + fine * 0.35;
+            r = Math.floor(62 + streak * 48);
+            g = Math.floor(42 + streak * 32);
+            b = Math.floor(26 + streak * 20);
+            bump = Math.floor(streak * 255);
+          } else if (type === 'foliage') {
+            // 葉の重なりと陰影テクスチャ
+            const leaf = fine * 0.45 + med * 0.55;
+            r = Math.floor(22 + leaf * 34);
+            g = Math.floor(72 + leaf * 68);
+            b = Math.floor(26 + leaf * 28);
+            bump = Math.floor(leaf * 255);
+          } else if (type === 'fur') {
+            // 野生動物の毛並みテクスチャ
+            const hair = valueNoise(x * 0.35, y * 0.08) * 0.6 + fine * 0.4;
+            const v = Math.floor(185 + hair * 70);
+            r = v; g = v; b = v;
+            bump = Math.floor(hair * 255);
+          }
+
+          imgData.data[idx] = r;
+          imgData.data[idx + 1] = g;
+          imgData.data[idx + 2] = b;
+          imgData.data[idx + 3] = 255;
+
+          bumpData.data[idx] = bump;
+          bumpData.data[idx + 1] = bump;
+          bumpData.data[idx + 2] = bump;
+          bumpData.data[idx + 3] = 255;
+        }
+      }
+
+      ctx.putImageData(imgData, 0, 0);
+      bCtx.putImageData(bumpData, 0, 0);
+
+      const map = new THREE.CanvasTexture(colorCanvas);
+      map.wrapS = THREE.RepeatWrapping;
+      map.wrapT = THREE.RepeatWrapping;
+
+      const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+      bumpMap.wrapS = THREE.RepeatWrapping;
+      bumpMap.wrapT = THREE.RepeatWrapping;
+
+      return { map, bumpMap };
+    }
+
+    const terrainTex = createSeamlessTexture('terrain');
+    const barkTex = createSeamlessTexture('bark');
+    const foliageTex = createSeamlessTexture('foliage');
+    const furTex = createSeamlessTexture('fur');
+
+    // ==========================================
+    // 3. Three.js シーン＆リアルライティング
     // ==========================================
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x87ceeb);
-    scene.fog = new THREE.FogExp2(0x87ceeb, 0.025);
+    scene.background = new THREE.Color(0x8ecae6);
+    scene.fog = new THREE.FogExp2(0x9bd4f5, 0.012);
 
-    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 500);
-    const renderer = new THREE.WebGLRenderer({ antialias: false });
+    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 200);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     container.appendChild(renderer.domElement);
 
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.8);
-    hemiLight.position.set(0, 200, 0);
+    const hemiLight = new THREE.HemisphereLight(0xfffbeb, 0x3f6212, 0.78);
+    hemiLight.position.set(0, 100, 0);
     scene.add(hemiLight);
 
-    const dirLight = new THREE.DirectionalLight(0xffffff, 0.6);
-    dirLight.position.set(100, 200, 50);
+    const dirLight = new THREE.DirectionalLight(0xfff7ed, 0.95);
+    dirLight.position.set(70, 130, 50);
     scene.add(dirLight);
 
     // ==========================================
-    // 3. ボクセル地形（柱構造で断面が見えるようにする）
+    // 4. テクスチャ付きボクセル地面（InstancedMesh）
     // ==========================================
+    const VIEW_RADIUS = 38;
+    const GRID_WIDTH = VIEW_RADIUS * 2 + 1;
+    const MAX_GROUND_BLOCKS = GRID_WIDTH * GRID_WIDTH * 4;
+
     const blockGeo = new THREE.BoxGeometry(1, 1, 1);
-    const grassMat = new THREE.MeshLambertMaterial({ color: 0x4ade80, flatShading: true });
-    const dirtMat = new THREE.MeshLambertMaterial({ color: 0x854d0e, flatShading: true });
-    const stoneMat = new THREE.MeshLambertMaterial({ color: 0x64748b, flatShading: true });
+    blockGeo.translate(0, -0.5, 0);
 
-    // プレイヤー周囲のブロックを管理するグループ
-    const worldGroup = new THREE.Group();
-    scene.add(worldGroup);
+    const blockMat = new THREE.MeshStandardMaterial({
+      map: terrainTex.map,
+      bumpMap: terrainTex.bumpMap,
+      bumpScale: 0.045,
+      roughness: 0.88,
+      metalness: 0.04
+    });
 
-    let voxelMeshes = [];
+    const groundInst = new THREE.InstancedMesh(blockGeo, blockMat, MAX_GROUND_BLOCKS);
+    groundInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    scene.add(groundInst);
 
-    function rebuildWorld() {
-      // 既存のブロックをクリア
-      while(worldGroup.children.length > 0){ 
-        worldGroup.remove(worldGroup.children[0]); 
+    // ==========================================
+    // 5. リアル樹皮・葉テクスチャ付き立体樹木＆草
+    // ==========================================
+    const MAX_TREES = 460;
+    const trunkGeo = new THREE.CylinderGeometry(0.16, 0.30, 2.4, 8);
+    trunkGeo.translate(0, 1.2, 0);
+    const trunkMat = new THREE.MeshStandardMaterial({
+      map: barkTex.map,
+      bumpMap: barkTex.bumpMap,
+      bumpScale: 0.06,
+      roughness: 0.92
+    });
+
+    const leavesGeo = new THREE.ConeGeometry(1.35, 3.6, 9);
+    leavesGeo.translate(0, 3.3, 0);
+    const leavesMat = new THREE.MeshStandardMaterial({
+      map: foliageTex.map,
+      bumpMap: foliageTex.bumpMap,
+      bumpScale: 0.05,
+      roughness: 0.82
+    });
+
+    const trunkInst = new THREE.InstancedMesh(trunkGeo, trunkMat, MAX_TREES);
+    const leavesInst = new THREE.InstancedMesh(leavesGeo, leavesMat, MAX_TREES);
+    trunkInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    leavesInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    scene.add(trunkInst);
+    scene.add(leavesInst);
+
+    const MAX_GRASS = 750;
+    const grassGeo = new THREE.ConeGeometry(0.24, 0.58, 5);
+    grassGeo.translate(0, 0.28, 0);
+    const grassMat = new THREE.MeshStandardMaterial({
+      map: foliageTex.map,
+      color: 0x65a30d,
+      roughness: 0.85
+    });
+    const grassInst = new THREE.InstancedMesh(grassGeo, grassMat, MAX_GRASS);
+    grassInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    scene.add(grassInst);
+
+    // ==========================================
+    // 6. 野生動物（CC0相当3Dモデル構築：オオカミ＆シカ）
+    // ==========================================
+    const wolfFurMat = new THREE.MeshStandardMaterial({
+      color: 0x6b7280,
+      map: furTex.map,
+      bumpMap: furTex.bumpMap,
+      bumpScale: 0.03,
+      roughness: 0.85
+    });
+    const wolfBellyMat = new THREE.MeshStandardMaterial({
+      color: 0xd1d5db,
+      map: furTex.map,
+      roughness: 0.85
+    });
+    const wolfDarkMat = new THREE.MeshStandardMaterial({
+      color: 0x1f2937,
+      roughness: 0.7
+    });
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+
+    const deerFurMat = new THREE.MeshStandardMaterial({
+      color: 0xb46528,
+      map: furTex.map,
+      bumpMap: furTex.bumpMap,
+      bumpScale: 0.03,
+      roughness: 0.85
+    });
+    const antlerMat = new THREE.MeshStandardMaterial({
+      color: 0xe7e5e4,
+      roughness: 0.6
+    });
+
+    // 関節アニメーション付き3Dオオカミ生成関数
+    function createWolfMesh() {
+      const root = new THREE.Group();
+
+      // 胴体（胸・腰）
+      const chest = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.48, 0.65), wolfFurMat);
+      chest.position.set(0, 0.62, 0.18);
+      root.add(chest);
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.42, 0.62), wolfFurMat);
+      torso.position.set(0, 0.60, -0.32);
+      root.add(torso);
+
+      const belly = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.14, 1.05), wolfBellyMat);
+      belly.position.set(0, 0.41, -0.05);
+      root.add(belly);
+
+      // 首と頭部
+      const neck = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.36, 0.34), wolfFurMat);
+      neck.position.set(0, 0.82, 0.48);
+      neck.rotation.x = -0.35;
+      root.add(neck);
+
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 0.96, 0.64);
+      root.add(headGroup);
+
+      const skull = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.30, 0.36), wolfFurMat);
+      headGroup.add(skull);
+
+      // マズル（鼻先）
+      const snout = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.28), wolfBellyMat);
+      snout.position.set(0, -0.05, 0.26);
+      headGroup.add(snout);
+
+      const nose = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.07, 0.06), wolfDarkMat);
+      nose.position.set(0, 0.01, 0.40);
+      headGroup.add(nose);
+
+      // 耳（左右）
+      const earGeo = new THREE.ConeGeometry(0.065, 0.18, 4);
+      const earL = new THREE.Mesh(earGeo, wolfDarkMat);
+      earL.position.set(0.11, 0.22, -0.04);
+      const earR = new THREE.Mesh(earGeo, wolfDarkMat);
+      earR.position.set(-0.11, 0.22, -0.04);
+      headGroup.add(earL, earR);
+
+      // 鋭い目（左右）
+      const eyeGeo = new THREE.BoxGeometry(0.04, 0.04, 0.04);
+      const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
+      eyeL.position.set(0.16, 0.05, 0.12);
+      const eyeR = new THREE.Mesh(eyeGeo, eyeMat);
+      eyeR.position.set(-0.16, 0.05, 0.12);
+      headGroup.add(eyeL, eyeR);
+
+      // 尻尾
+      const tailGroup = new THREE.Group();
+      tailGroup.position.set(0, 0.68, -0.62);
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.55, 6), wolfDarkMat);
+      tail.position.set(0, -0.18, -0.18);
+      tail.rotation.x = -2.35;
+      tailGroup.add(tail);
+      root.add(tailGroup);
+
+      // 4本の脚（歩行アニメーション用にピボット作成）
+      const legGeo = new THREE.BoxGeometry(0.11, 0.48, 0.12);
+      legGeo.translate(0, -0.24, 0);
+      const legs = [];
+      const legCoords = [
+        [0.16, 0.46, 0.34],  // 前左
+        [-0.16, 0.46, 0.34], // 前右
+        [0.15, 0.46, -0.45], // 後左
+        [-0.15, 0.46, -0.45] // 後右
+      ];
+      for (const [lx, ly, lz] of legCoords) {
+        const leg = new THREE.Mesh(legGeo, wolfFurMat);
+        leg.position.set(lx, ly, lz);
+        root.add(leg);
+        legs.push(leg);
       }
 
-      const pX = Math.round(player.x);
-      const pZ = Math.round(player.z);
+      return { mesh: root, head: headGroup, tail: tailGroup, legs };
+    }
 
-      // 周囲の範囲を描画
-      for (let x = -CHUNK_RADIUS; x <= CHUNK_RADIUS; x++) {
-        for (let z = -CHUNK_RADIUS; z <= CHUNK_RADIUS; z++) {
-          const bx = pX + x;
-          const bz = pZ + z;
-          const topH = getHeight(bx, bz);
+    // 関節アニメーション付き3Dシカ生成関数
+    function createDeerMesh() {
+      const root = new THREE.Group();
 
-          // 一番上のブロック（草）
-          const topMesh = new THREE.Mesh(blockGeo, grassMat);
-          topMesh.position.set(bx, topH, bz);
-          worldGroup.add(topMesh);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.46, 1.15), deerFurMat);
+      body.position.set(0, 0.78, 0);
+      root.add(body);
 
-          // その下の土・石ブロック（断面用）
-          for (let y = topH - 1; y >= minHeightLimit - 3; y--) {
-            const mat = y > -2 ? dirtMat : stoneMat;
-            const subMesh = new THREE.Mesh(blockGeo, mat);
-            subMesh.position.set(bx, y, bz);
-            worldGroup.add(subMesh);
-          }
+      const neck = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.52, 0.24), deerFurMat);
+      neck.position.set(0, 1.12, 0.48);
+      neck.rotation.x = -0.22;
+      root.add(neck);
 
-          // ランダムに木を生やす（平野部）
-          if (topH >= 0 && topH < 5 && Math.abs(bx % 7) === 0 && Math.abs(bz % 7) === 0) {
-            // 幹
-            for(let ty = 1; ty <= 3; ty++) {
-              const trunk = new THREE.Mesh(blockGeo, dirtMat);
-              trunk.position.set(bx, topH + ty, bz);
-              worldGroup.add(trunk);
-            }
-            // 葉
-            const leaves = new THREE.Mesh(blockGeo, grassMat);
-            leaves.scale.set(3, 2, 3);
-            leaves.position.set(bx, topH + 4, bz);
-            worldGroup.add(leaves);
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 1.38, 0.58);
+      root.add(headGroup);
+
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.24, 0.42), deerFurMat);
+      headGroup.add(head);
+
+      // 角（枝分かれ表現）
+      const antlerL = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.03, 0.42, 5), antlerMat);
+      antlerL.position.set(0.09, 0.28, -0.05);
+      antlerL.rotation.z = -0.25;
+      const antlerR = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.03, 0.42, 5), antlerMat);
+      antlerR.position.set(-0.09, 0.28, -0.05);
+      antlerR.rotation.z = 0.25;
+      headGroup.add(antlerL, antlerR);
+
+      const tailGroup = new THREE.Group();
+      tailGroup.position.set(0, 0.92, -0.58);
+      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.18, 0.10), wolfBellyMat);
+      tailGroup.add(tail);
+      root.add(tailGroup);
+
+      const legGeo = new THREE.BoxGeometry(0.09, 0.62, 0.10);
+      legGeo.translate(0, -0.31, 0);
+      const legs = [];
+      const legCoords = [
+        [0.15, 0.62, 0.42],
+        [-0.15, 0.62, 0.42],
+        [0.15, 0.62, -0.42],
+        [-0.15, 0.62, -0.42]
+      ];
+      for (const [lx, ly, lz] of legCoords) {
+        const leg = new THREE.Mesh(legGeo, deerFurMat);
+        leg.position.set(lx, ly, lz);
+        root.add(leg);
+        legs.push(leg);
+      }
+
+      return { mesh: root, head: headGroup, tail: tailGroup, legs };
+    }
+
+    // 野生動物スポーン管理（オオカミ18頭、シカ16頭をプレイヤー周囲に配置＆リポップ）
+    const animals = [];
+
+    function spawnAnimal(type, nearX, nearZ, minRadius = 10, maxRadius = 46) {
+      const rig = type === 'wolf' ? createWolfMesh() : createDeerMesh();
+      const angle = Math.random() * Math.PI * 2;
+      const r = minRadius + Math.random() * (maxRadius - minRadius);
+      const x = nearX + Math.cos(angle) * r;
+      const z = nearZ + Math.sin(angle) * r;
+      const y = getGroundHeight(x, z);
+
+      rig.mesh.position.set(x, y, z);
+      scene.add(rig.mesh);
+
+      animals.push({
+        type,
+        rig,
+        x,
+        y,
+        z,
+        yaw: Math.random() * Math.PI * 2,
+        speed: 0,
+        stateTimer: Math.random() * 4,
+        walkPhase: Math.random() * 10
+      });
+    }
+
+    // 初期スポーン（スタート地点のすぐ近くにも数頭配置してすぐ見つけられるようにする）
+    for (let i = 0; i < 18; i++) {
+      spawnAnimal('wolf', 0, 0, i < 3 ? 8 : 14, i < 3 ? 22 : 48);
+    }
+    for (let i = 0; i < 16; i++) {
+      spawnAnimal('deer', 0, 0, i < 2 ? 10 : 16, i < 2 ? 25 : 48);
+    }
+
+    function updateAnimals(dt, time) {
+      let nearbyWolves = 0;
+      let nearbyDeer = 0;
+
+      for (const a of animals) {
+        const distToPlayer = Math.hypot(a.x - player.x, a.z - player.z);
+
+        // プレイヤーから遠く離れすぎたら進行方向の前方に再配置して常に自然界の生き物に出会えるようにする
+        if (distToPlayer > 56) {
+          const spawnAngle = player.yaw + (Math.random() - 0.5) * 2.4;
+          const spawnDist = 28 + Math.random() * 20;
+          a.x = player.x - Math.sin(spawnAngle) * spawnDist;
+          a.z = player.z - Math.cos(spawnAngle) * spawnDist;
+          a.y = getGroundHeight(a.x, a.z);
+          a.yaw = Math.random() * Math.PI * 2;
+        }
+
+        if (distToPlayer < 35) {
+          if (a.type === 'wolf') nearbyWolves++;
+          else nearbyDeer++;
+        }
+
+        // AI行動パターン
+        a.stateTimer -= dt;
+        if (a.type === 'deer' && distToPlayer < 11) {
+          // シカはプレイヤーが近づくと驚いて反対方向へ走る
+          a.yaw = Math.atan2(a.x - player.x, a.z - player.z);
+          a.speed = 5.2;
+          a.stateTimer = 1.5;
+        } else if (a.type === 'wolf' && distToPlayer < 14 && distToPlayer > 3.2) {
+          // オオカミは近づくと警戒しながらプレイヤーの方を向いて様子を伺う／並走する
+          const targetYaw = Math.atan2(player.x - a.x, player.z - a.z);
+          a.yaw = targetYaw;
+          a.speed = distToPlayer > 7 ? 3.2 : 0;
+        } else if (a.stateTimer <= 0) {
+          // 通常の気ままな散策と立ち止まり
+          if (Math.random() < 0.35) {
+            a.speed = 0;
+            a.stateTimer = 1.5 + Math.random() * 2.5;
+          } else {
+            a.yaw += (Math.random() - 0.5) * 2.2;
+            a.speed = a.type === 'wolf' ? 2.4 : 2.0;
+            a.stateTimer = 2.0 + Math.random() * 3.5;
           }
         }
+
+        // 移動と地形追従
+        if (a.speed > 0.01) {
+          const nx = a.x + Math.sin(a.yaw) * a.speed * dt;
+          const nz = a.z + Math.cos(a.yaw) * a.speed * dt;
+          const nextGround = getGroundHeight(nx, nz);
+
+          if (Math.abs(nextGround - a.y) <= 1.2) {
+            a.x = nx;
+            a.z = nz;
+          } else {
+            a.yaw += Math.PI * 0.75; // 急な崖では方向転換
+          }
+          a.walkPhase += dt * a.speed * 3.2;
+        }
+
+        const groundY = getGroundHeight(a.x, a.z);
+        a.y += (groundY - a.y) * Math.min(1, dt * 12);
+
+        // メッシュの位置・回転・脚アニメーション更新
+        a.rig.mesh.position.set(a.x, a.y, a.z);
+        a.rig.mesh.rotation.y = a.yaw;
+
+        const swing = a.speed > 0.01 ? Math.sin(a.walkPhase) * 0.55 : 0;
+        a.rig.legs[0].rotation.x = swing;
+        a.rig.legs[1].rotation.x = -swing;
+        a.rig.legs[2].rotation.x = -swing;
+        a.rig.legs[3].rotation.x = swing;
+
+        a.rig.tail.rotation.y = Math.sin(time * 4 + a.walkPhase) * 0.25;
+        a.rig.head.rotation.y = a.speed === 0 ? Math.sin(time * 1.5 + a.x) * 0.2 : 0;
       }
+
+      return { nearbyWolves, nearbyDeer };
     }
 
     // ==========================================
-    // 4. 掘削マーカー（ワイヤーフレーム）
+    // 7. 周囲のブロック地面＆立体草木の一括更新
     // ==========================================
-    const markerGeo = new THREE.BoxGeometry(1.05, 1.05, 1.05);
-    const markerMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, wireframe: true });
-    const digMarker = new THREE.Mesh(markerGeo, markerMat);
-    scene.add(digMarker);
+    const dummy = new THREE.Object3D();
+    const tmpColor = new THREE.Color();
+
+    function updateVisibleChunks(centerX, centerZ) {
+      const cx = Math.round(centerX);
+      const cz = Math.round(centerZ);
+
+      let bIdx = 0;
+      let tIdx = 0;
+      let gIdx = 0;
+
+      for (let dx = -VIEW_RADIUS; dx <= VIEW_RADIUS; dx++) {
+        for (let dz = -VIEW_RADIUS; dz <= VIEW_RADIUS; dz++) {
+          const bx = cx + dx;
+          const bz = cz + dz;
+          const dist = Math.hypot(bx, bz);
+          const topY = getGroundHeight(bx, bz);
+
+          const hN = getGroundHeight(bx, bz - 1);
+          const hS = getGroundHeight(bx, bz + 1);
+          const hE = getGroundHeight(bx + 1, bz);
+          const hW = getGroundHeight(bx - 1, bz);
+          const minNeighbor = Math.min(topY, hN, hS, hE, hW);
+          const bottomY = Math.min(topY - 1, minNeighbor - 1);
+
+          for (let y = topY; y > bottomY && bIdx < MAX_GROUND_BLOCKS; y -= 1) {
+            dummy.position.set(bx, y, bz);
+            dummy.scale.set(1, 1, 1);
+            dummy.rotation.set(0, 0, 0);
+            dummy.updateMatrix();
+            groundInst.setMatrixAt(bIdx, dummy.matrix);
+
+            if (y === topY) {
+              if (dist < PLAINS_RADIUS) {
+                const shade = 0.88 + hash2D(bx, bz) * 0.18;
+                tmpColor.setRGB(0.34 * shade, 0.65 * shade, 0.22 * shade);
+              } else if (dist < FOREST_RADIUS) {
+                const shade = 0.84 + hash2D(bx, bz) * 0.18;
+                tmpColor.setRGB(0.18 * shade, 0.44 * shade, 0.17 * shade);
+              } else {
+                if (topY > 35) tmpColor.setRGB(0.92, 0.95, 0.98);
+                else tmpColor.setRGB(0.48, 0.47, 0.50);
+              }
+            } else {
+              if (y > -3) {
+                tmpColor.setRGB(0.48, 0.31, 0.17); // 土の断面
+              } else {
+                tmpColor.setRGB(0.35, 0.37, 0.41); // 深い岩層
+              }
+            }
+            groundInst.setColorAt(bIdx, tmpColor);
+            bIdx++;
+          }
+
+          const isDug = digMap.has(`${bx},${bz}`);
+          if (!isDug && dist < FOREST_RADIUS + 400) {
+            const rVal = hash2D(bx * 1.7, bz * 2.3);
+            const treeProb = dist < PLAINS_RADIUS ? 0.008 : 0.065;
+            if (rVal < treeProb && tIdx < MAX_TREES) {
+              const scale = 0.85 + hash2D(bx, bz) * 0.75;
+              dummy.position.set(bx, topY, bz);
+              dummy.rotation.set(0, rVal * 6.28, 0);
+              dummy.scale.set(scale, scale, scale);
+              dummy.updateMatrix();
+              trunkInst.setMatrixAt(tIdx, dummy.matrix);
+              leavesInst.setMatrixAt(tIdx, dummy.matrix);
+              tIdx++;
+            } else if (rVal > 0.88 && dist < FOREST_RADIUS && gIdx < MAX_GRASS) {
+              dummy.position.set(bx + (rVal - 0.94) * 4, topY, bz);
+              dummy.rotation.set(0, rVal * 10, 0);
+              dummy.scale.set(1, 0.8 + (rVal - 0.88) * 5, 1);
+              dummy.updateMatrix();
+              grassInst.setMatrixAt(gIdx, dummy.matrix);
+              gIdx++;
+            }
+          }
+        }
+      }
+
+      groundInst.count = bIdx;
+      groundInst.instanceMatrix.needsUpdate = true;
+      if (groundInst.instanceColor) groundInst.instanceColor.needsUpdate = true;
+
+      trunkInst.count = tIdx;
+      leavesInst.count = tIdx;
+      trunkInst.instanceMatrix.needsUpdate = true;
+      leavesInst.instanceMatrix.needsUpdate = true;
+
+      grassInst.count = gIdx;
+      grassInst.instanceMatrix.needsUpdate = true;
+    }
 
     // ==========================================
-    // 5. プレイヤー操作・物理・掘削
+    // 8. 掘削照準マーカー＆プレイヤー制御
     // ==========================================
+    const markerGeo = new THREE.BoxGeometry(1.04, 0.54, 1.04);
+    const markerEdges = new THREE.EdgesGeometry(markerGeo);
+    const digMarker = new THREE.LineSegments(
+      markerEdges,
+      new THREE.LineBasicMaterial({ color: 0xfacc15 })
+    );
+    scene.add(digMarker);
+
     const player = {
       x: 0,
-      y: 10,
+      y: getGroundHeight(0, 0),
       z: 0,
       vy: 0,
-      eyeHeight: 1.6,
+      eyeHeight: 1.65,
       yaw: 0,
-      pitch: 0,
-      onGround: false,
+      pitch: -0.22,
+      onGround: true,
       isDashing: false
     };
 
@@ -353,27 +850,28 @@
       input.keys[e.code] = true;
       if (e.code === 'Space') triggerJump();
       if (e.code === 'KeyE') performDig();
-      if (e.code === 'ShiftLeft') setDash(true);
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') setDash(true);
     });
     window.addEventListener('keyup', (e) => {
       input.keys[e.code] = false;
-      if (e.code === 'ShiftLeft') setDash(false);
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') setDash(false);
     });
 
-    function getTargetCoord() {
-      const dist = 1.5;
-      const tx = player.x - Math.sin(player.yaw) * dist;
-      const tz = player.z - Math.cos(player.yaw) * dist;
+    function getTargetBlock() {
+      const reach = 1.6;
+      const tx = player.x - Math.sin(player.yaw) * reach;
+      const tz = player.z - Math.cos(player.yaw) * reach;
       const bx = Math.round(tx);
       const bz = Math.round(tz);
-      return { bx, bz, h: getHeight(bx, bz) };
+      return { bx, bz, topY: getGroundHeight(bx, bz) };
     }
 
     function performDig() {
-      const target = getTargetCoord();
-      if (target.h > minHeightLimit) {
-        heightMap.set(`${target.bx},${target.bz}`, target.h - 1);
-        rebuildWorld();
+      const target = getTargetBlock();
+      if (target.topY > MIN_DIG_Y) {
+        const nextY = Math.max(MIN_DIG_Y, Math.round((target.topY - 0.5) * 2) / 2);
+        digMap.set(`${target.bx},${target.bz}`, nextY);
+        updateVisibleChunks(player.x, player.z);
       }
     }
 
@@ -390,11 +888,14 @@
       const rect = joyZone.getBoundingClientRect();
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
-      const maxR = rect.width / 2 - 20;
+      const maxR = rect.width / 2 - 18;
       let dx = clientX - cx;
       let dy = clientY - cy;
       const dist = Math.hypot(dx, dy);
-      if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+      if (dist > maxR) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
       joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
       input.joyX = dx / maxR;
       input.joyY = dy / maxR;
@@ -403,133 +904,233 @@
     function resetJoystick() {
       joyTouchId = null;
       joyKnob.style.transform = 'translate(0px, 0px)';
-      input.joyX = 0; input.joyY = 0;
+      input.joyX = 0;
+      input.joyY = 0;
     }
 
     joyZone.addEventListener('touchstart', (e) => {
       e.preventDefault(); e.stopPropagation();
       if (joyTouchId === null) {
-        joyTouchId = e.changedTouches[0].identifier;
-        updateJoystick(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+        const t = e.changedTouches[0];
+        joyTouchId = t.identifier;
+        updateJoystick(t.clientX, t.clientY);
       }
     }, { passive: false });
     joyZone.addEventListener('touchmove', (e) => {
       e.preventDefault(); e.stopPropagation();
-      for (let t of e.changedTouches) {
-        if (t.identifier === joyTouchId) updateJoystick(t.clientX, t.clientY);
+      for (const t of e.changedTouches) {
+        if (t.identifier === joyTouchId) {
+          updateJoystick(t.clientX, t.clientY);
+          break;
+        }
       }
     }, { passive: false });
     joyZone.addEventListener('touchend', resetJoystick);
     joyZone.addEventListener('touchcancel', resetJoystick);
 
-    // 視点操作
-    let lookId = null, lastX = 0, lastY = 0, isMouseLook = false;
+    // 視点ドラッグ
+    let lookTouchId = null;
+    let lastLookX = 0, lastLookY = 0;
+    let isMouseLooking = false;
     const canvasEl = renderer.domElement;
 
     canvasEl.addEventListener('touchstart', (e) => {
-      if (lookId === null) {
-        lookId = e.changedTouches[0].identifier;
-        lastX = e.changedTouches[0].clientX;
-        lastY = e.changedTouches[0].clientY;
+      if (lookTouchId === null) {
+        const t = e.changedTouches[0];
+        lookTouchId = t.identifier;
+        lastLookX = t.clientX;
+        lastLookY = t.clientY;
       }
     }, { passive: true });
     canvasEl.addEventListener('touchmove', (e) => {
-      for (let t of e.changedTouches) {
-        if (t.identifier === lookId) {
-          rotateCam(t.clientX - lastX, t.clientY - lastY);
-          lastX = t.clientX; lastY = t.clientY;
+      for (const t of e.changedTouches) {
+        if (t.identifier === lookTouchId) {
+          rotateCamera(t.clientX - lastLookX, t.clientY - lastLookY);
+          lastLookX = t.clientX;
+          lastLookY = t.clientY;
+          break;
         }
       }
     }, { passive: true });
-    canvasEl.addEventListener('touchend', () => { lookId = null; });
-    canvasEl.addEventListener('mousedown', (e) => { isMouseLook = true; lastX = e.clientX; lastY = e.clientY; });
-    window.addEventListener('mousemove', (e) => {
-      if (!isMouseLook) return;
-      rotateCam(e.clientX - lastX, e.clientY - lastY);
-      lastX = e.clientX; lastY = e.clientY;
+    canvasEl.addEventListener('touchend', (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === lookTouchId) lookTouchId = null;
+      }
     });
-    window.addEventListener('mouseup', () => { isMouseLook = false; });
 
-    function rotateCam(dx, dy) {
-      player.yaw -= dx * 0.0035;
-      player.pitch -= dy * 0.0035;
-      player.pitch = Math.max(-1.3, Math.min(1.3, player.pitch));
+    canvasEl.addEventListener('mousedown', (e) => {
+      isMouseLooking = true;
+      lastLookX = e.clientX;
+      lastLookY = e.clientY;
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!isMouseLooking) return;
+      rotateCamera(e.clientX - lastLookX, e.clientY - lastLookY);
+      lastLookX = e.clientX;
+      lastLookY = e.clientY;
+    });
+    window.addEventListener('mouseup', () => { isMouseLooking = false; });
+
+    function rotateCamera(dx, dy) {
+      player.yaw -= dx * 0.004;
+      player.pitch -= dy * 0.004;
+      player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch));
     }
 
     const btnDash = document.getElementById('btn-dash');
     const btnJump = document.getElementById('btn-jump');
-    function setDash(s) { player.isDashing = s; btnDash.classList.toggle('active', s); }
+    function setDash(state) {
+      player.isDashing = state;
+      btnDash.classList.toggle('active', state);
+    }
     btnDash.addEventListener('click', (e) => { e.stopPropagation(); setDash(!player.isDashing); });
     btnDash.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); setDash(!player.isDashing); }, { passive: false });
 
     function triggerJump() {
-      if (player.onGround) { player.vy = 9.0; player.onGround = false; }
+      if (player.onGround) {
+        player.vy = 8.5;
+        player.onGround = false;
+      }
     }
     btnJump.addEventListener('click', (e) => { e.stopPropagation(); triggerJump(); });
     btnJump.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); triggerJump(); }, { passive: false });
 
-    // 初期生成
-    player.y = getHeight(0, 0) + 3.5;
-    rebuildWorld();
+    // ==========================================
+    // 9. HUD & ミニマップ（動物レーダー表示付き）
+    // ==========================================
+    const zoneBadge = document.getElementById('zone-badge');
+    const coordText = document.getElementById('coord-text');
+    const altText = document.getElementById('alt-text');
+    const digText = document.getElementById('dig-text');
+    const wildlifeText = document.getElementById('wildlife-text');
+    const minimapCanvas = document.getElementById('minimap');
+    const mmCtx = minimapCanvas.getContext('2d');
+
+    function updateHUD(target, counts) {
+      const dist = Math.hypot(player.x, player.z);
+      coordText.textContent = `X: ${Math.round(player.x)} / Z: ${Math.round(player.z)}`;
+      altText.textContent = `足元標高(Y): ${player.y.toFixed(1)}`;
+      digText.textContent = `照準の地面: ${target.topY.toFixed(1)} (上限 -6.0)`;
+      wildlifeText.textContent = `周囲の動物: オオカミ ${counts.nearbyWolves}頭 / シカ ${counts.nearbyDeer}頭`;
+
+      if (dist < PLAINS_RADIUS) {
+        zoneBadge.textContent = '平野・丘陵 (4000×4000)';
+        zoneBadge.style.background = '#4ade80';
+        zoneBadge.style.color = '#052e16';
+      } else if (dist < FOREST_RADIUS) {
+        zoneBadge.textContent = '大森林エリア (+2500帯)';
+        zoneBadge.style.background = '#15803d';
+        zoneBadge.style.color = '#f0fdf4';
+      } else {
+        zoneBadge.textContent = '山岳エリア';
+        zoneBadge.style.background = '#cbd5e1';
+        zoneBadge.style.color = '#0f172a';
+      }
+
+      // ミニマップ描画
+      const w = minimapCanvas.width;
+      const h = minimapCanvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      const scale = (w / 2) / WORLD_MAX_RADIUS;
+
+      mmCtx.clearRect(0, 0, w, h);
+      mmCtx.fillStyle = '#64748b';
+      mmCtx.fillRect(0, 0, w, h);
+
+      mmCtx.beginPath();
+      mmCtx.arc(cx, cy, FOREST_RADIUS * scale, 0, Math.PI * 2);
+      mmCtx.fillStyle = '#166534';
+      mmCtx.fill();
+
+      mmCtx.beginPath();
+      mmCtx.arc(cx, cy, PLAINS_RADIUS * scale, 0, Math.PI * 2);
+      mmCtx.fillStyle = '#4ade80';
+      mmCtx.fill();
+
+      // 周囲の野生動物をミニマップに表示
+      for (const a of animals) {
+        const ax = cx + a.x * scale;
+        const az = cy + a.z * scale;
+        mmCtx.fillStyle = a.type === 'wolf' ? '#f8fafc' : '#fde047';
+        mmCtx.fillRect(ax - 1.2, az - 1.2, 2.4, 2.4);
+      }
+
+      // プレイヤー現在地
+      const px = cx + player.x * scale;
+      const pz = cy + player.z * scale;
+      mmCtx.beginPath();
+      mmCtx.arc(px, pz, 3.2, 0, Math.PI * 2);
+      mmCtx.fillStyle = '#ef4444';
+      mmCtx.fill();
+    }
+
+    let lastChunkX = 0;
+    let lastChunkZ = 0;
+    updateVisibleChunks(0, 0);
 
     // ==========================================
-    // 6. ループ処理
+    // 10. メインループ
     // ==========================================
     const clock = new THREE.Clock();
-    let lastChunkX = 0, lastChunkZ = 0;
 
     function animate() {
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
 
       let fwd = -input.joyY;
       let right = input.joyX;
-      if (input.keys['KeyW']) fwd += 1;
-      if (input.keys['KeyS']) fwd -= 1;
-      if (input.keys['KeyD']) right += 1;
-      if (input.keys['KeyA']) right -= 1;
+      if (input.keys['KeyW'] || input.keys['ArrowUp']) fwd += 1;
+      if (input.keys['KeyS'] || input.keys['ArrowDown']) fwd -= 1;
+      if (input.keys['KeyD'] || input.keys['ArrowRight']) right += 1;
+      if (input.keys['KeyA'] || input.keys['ArrowLeft']) right -= 1;
 
-      // ちょうど良い移動速度 (通常 8, ダッシュ 16)
-      const spd = player.isDashing ? 16.0 : 8.0;
+      const len = Math.hypot(fwd, right);
+      if (len > 1) { fwd /= len; right /= len; }
+
+      const speed = player.isDashing ? 18.0 : 6.5;
       const sinY = Math.sin(player.yaw);
       const cosY = Math.cos(player.yaw);
 
-      const vx = (-sinY * fwd + cosY * right) * spd;
-      const vz = (-cosY * fwd - sinY * right) * spd;
+      const vx = (-sinY * fwd + cosY * right) * speed;
+      const vz = (-cosY * fwd - sinY * right) * speed;
 
-      player.x += vx * dt;
-      player.z += vz * dt;
+      const nextX = player.x + vx * dt;
+      const nextZ = player.z + vz * dt;
 
-      // 重力と当たり判定
-      const groundH = getHeight(player.x, player.z);
-      player.vy -= 28.0 * dt;
+      const nextGround = getGroundHeight(nextX, nextZ);
+      if (nextGround - player.y <= 1.05) {
+        player.x = nextX;
+        player.z = nextZ;
+      }
+
+      const groundH = getGroundHeight(player.x, player.z);
+      player.vy -= 24.0 * dt;
       player.y += player.vy * dt;
 
-      if (player.y <= groundH + player.eyeHeight) {
-        player.y = groundH + player.eyeHeight;
+      if (player.y <= groundH) {
+        player.y = groundH;
         player.vy = 0;
         player.onGround = true;
       }
 
-      // プレイヤーが大きく移動したらワールドを再構築
-      if (Math.abs(player.x - lastChunkX) > 4 || Math.abs(player.z - lastChunkZ) > 4) {
-        lastChunkX = player.x;
-        lastChunkZ = player.z;
-        rebuildWorld();
+      if (Math.abs(player.x - lastChunkX) >= 2 || Math.abs(player.z - lastChunkZ) >= 2) {
+        lastChunkX = Math.round(player.x);
+        lastChunkZ = Math.round(player.z);
+        updateVisibleChunks(lastChunkX, lastChunkZ);
       }
 
-      camera.position.set(player.x, player.y, player.z);
+      // 野生動物の更新
+      const animalCounts = updateAnimals(dt, elapsed);
+
+      camera.position.set(player.x, player.y + player.eyeHeight, player.z);
       camera.quaternion.setFromEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'));
 
-      // 照準マーカー更新
-      const target = getTargetCoord();
-      digMarker.position.set(target.bx, target.h + 0.5, target.bz);
+      const target = getTargetBlock();
+      digMarker.position.set(target.bx, target.topY - 0.25, target.bz);
 
-      // HUD更新
-      document.getElementById('coord-text').textContent = `X: ${Math.round(player.x)} / Z: ${Math.round(player.z)}`;
-      document.getElementById('alt-text').textContent = `標高(Y): ${player.y.toFixed(1)}`;
-      document.getElementById('dig-text').textContent = `照準位置(Y): ${target.h} (上限-6)`;
-
+      updateHUD(target, animalCounts);
       renderer.render(scene, camera);
     }
 
