@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>リアル質感ボクセル地面＆野生動物3Dワールド</title>
+  <title>リアル質感ボクセル地面＆高精細野生動物3Dワールド</title>
   <style>
     * {
       box-sizing: border-box;
@@ -26,6 +26,36 @@
       z-index: 1;
     }
 
+    /* 画面中央のクロスヘア（視線照準） */
+    #crosshair {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 16px;
+      height: 16px;
+      transform: translate(-50%, -50%);
+      z-index: 9;
+      pointer-events: none;
+    }
+    #crosshair::before, #crosshair::after {
+      content: '';
+      position: absolute;
+      background: rgba(255, 255, 255, 0.85);
+      box-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
+    }
+    #crosshair::before {
+      top: 7px;
+      left: 0;
+      width: 16px;
+      height: 2px;
+    }
+    #crosshair::after {
+      top: 0;
+      left: 7px;
+      width: 2px;
+      height: 16px;
+    }
+
     .hud-panel {
       position: absolute;
       z-index: 10;
@@ -41,7 +71,7 @@
     #status-panel {
       top: 16px;
       left: 16px;
-      min-width: 225px;
+      min-width: 235px;
     }
     #zone-badge {
       display: inline-block;
@@ -167,13 +197,14 @@
 </head>
 <body>
   <div id="canvas-container"></div>
+  <div id="crosshair"></div>
 
   <div id="status-panel" class="hud-panel">
     <div id="zone-badge">平野・丘陵 (4000×4000)</div>
     <div class="stat-row" id="coord-text">X: 0 / Z: 0</div>
     <div class="stat-row" id="alt-text">足元標高(Y): 0.0</div>
-    <div class="stat-row" id="dig-text">照準の地面: 0.0 (上限 -6.0)</div>
-    <div class="stat-row" id="wildlife-text">野生動物: 周囲を探索中</div>
+    <div class="stat-row" id="dig-text">視線先の地面: 0.0 (下限 -6.0)</div>
+    <div class="stat-row" id="wildlife-text">周囲の動物: 探索中</div>
   </div>
 
   <div id="minimap-wrapper" class="hud-panel">
@@ -186,12 +217,12 @@
   </div>
 
   <div id="action-buttons">
-    <button id="btn-dig" class="action-btn">掘削<br>(-0.5)</button>
+    <button id="btn-dig" class="action-btn">掘削<br>(-0.2)</button>
     <button id="btn-dash" class="action-btn">ダッシュ</button>
     <button id="btn-jump" class="action-btn">ジャンプ</button>
   </div>
 
-  <div id="help-tip">画面ドラッグで視点 ／ 黄色枠の地面を「掘削(-0.5)」またはEキーで掘れます</div>
+  <div id="help-tip">真下を向いて足元も掘削可能！ ／ 十字照準の地面を「掘削(-0.2)」またはEキーで掘れます</div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
@@ -202,8 +233,13 @@
     const FOREST_RADIUS = 4500;   // +2500（半径2000〜4500）が森
     const WORLD_MAX_RADIUS = 6200;// それ以上が山岳
     const MIN_DIG_Y = -6.0;       // 掘削の下限
+    const DIG_STEP = 0.2;         // 1回の掘削量（0.2ずつ）
 
     const digMap = new Map();
+
+    function roundTo02(val) {
+      return Math.round(val * 5) / 5;
+    }
 
     function hash2D(x, z) {
       const n = Math.sin(x * 127.1 + z * 311.7) * 43758.5453123;
@@ -236,6 +272,7 @@
       return value;
     }
 
+    // 自然地形の高さ（0.2刻みのブロック単位）
     function getNaturalHeight(bx, bz) {
       const dist = Math.hypot(bx, bz);
       const spawnFlatten = Math.min(1.0, Math.max(0.0, (dist - 14) / 65));
@@ -252,7 +289,7 @@
         const mDist = dist - FOREST_RADIUS;
         h += Math.pow(mDist / 180, 1.45) * 20 + fbm(bx * 0.012 - 20, bz * 0.012 + 15, 3) * (mDist * 0.25);
       }
-      return Math.round(h * 2) / 2;
+      return roundTo02(h);
     }
 
     function getGroundHeight(x, z) {
@@ -264,7 +301,7 @@
     }
 
     // ==========================================
-    // 2. CC0相当プロシージャルPBRテクスチャ生成（リアルな地表・樹皮・毛皮質感）
+    // 2. CC0相当プロシージャルPBRテクスチャ生成（リアルな地表・樹皮・毛並み）
     // ==========================================
     function createSeamlessTexture(type) {
       const size = 256;
@@ -284,41 +321,37 @@
       for (let y = 0; y < size; y++) {
         for (let x = 0; x < size; x++) {
           const idx = (y * size + x) * 4;
-          // 周期ノイズでシームレス（繋ぎ目なし）な質感を作る
           const nx = Math.sin((x / size) * Math.PI * 2) * 3.5;
           const ny = Math.cos((y / size) * Math.PI * 2) * 3.5;
           const fine = hash2D(x * 0.7, y * 0.7);
-          const med = valueNoise(x * 0.12 + nx, y * 0.12 + ny);
+          const med = valueNoise(x * 0.14 + nx, y * 0.14 + ny);
           const coarse = valueNoise(x * 0.04, y * 0.04);
 
           let r = 128, g = 128, b = 128, bump = 128;
 
           if (type === 'terrain') {
-            // リアルな土粒・草繊維・岩肌のディテール（ベース白系にしてInstanceColorと乗算）
-            const grain = fine * 0.22 + med * 0.48 + coarse * 0.30;
-            const val = Math.floor(175 + grain * 80);
+            const grain = fine * 0.25 + med * 0.45 + coarse * 0.30;
+            const val = Math.floor(170 + grain * 85);
             r = val;
             g = Math.min(255, val + 6);
             b = Math.max(0, val - 8);
             bump = Math.floor(grain * 255);
           } else if (type === 'bark') {
-            // 縦筋の入ったリアルな樹皮テクスチャ
-            const streak = valueNoise(x * 0.25, y * 0.03) * 0.65 + fine * 0.35;
+            const streak = valueNoise(x * 0.28, y * 0.03) * 0.65 + fine * 0.35;
             r = Math.floor(62 + streak * 48);
             g = Math.floor(42 + streak * 32);
             b = Math.floor(26 + streak * 20);
             bump = Math.floor(streak * 255);
           } else if (type === 'foliage') {
-            // 葉の重なりと陰影テクスチャ
             const leaf = fine * 0.45 + med * 0.55;
             r = Math.floor(22 + leaf * 34);
             g = Math.floor(72 + leaf * 68);
             b = Math.floor(26 + leaf * 28);
             bump = Math.floor(leaf * 255);
           } else if (type === 'fur') {
-            // 野生動物の毛並みテクスチャ
-            const hair = valueNoise(x * 0.35, y * 0.08) * 0.6 + fine * 0.4;
-            const v = Math.floor(185 + hair * 70);
+            // 細やかな毛並みの筋
+            const hair = valueNoise(x * 0.45, y * 0.06) * 0.55 + fine * 0.45;
+            const v = Math.floor(175 + hair * 80);
             r = v; g = v; b = v;
             bump = Math.floor(hair * 255);
           }
@@ -355,7 +388,7 @@
     const furTex = createSeamlessTexture('fur');
 
     // ==========================================
-    // 3. Three.js シーン＆リアルライティング
+    // 3. Three.js シーン＆ライティング
     // ==========================================
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
@@ -368,7 +401,7 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     container.appendChild(renderer.domElement);
 
-    const hemiLight = new THREE.HemisphereLight(0xfffbeb, 0x3f6212, 0.78);
+    const hemiLight = new THREE.HemisphereLight(0xfffbeb, 0x3f6212, 0.8);
     hemiLight.position.set(0, 100, 0);
     scene.add(hemiLight);
 
@@ -377,12 +410,14 @@
     scene.add(dirLight);
 
     // ==========================================
-    // 4. テクスチャ付きボクセル地面（InstancedMesh）
+    // 4. ボクセル地面（0.2単位でスケーリング可能な柱ブロック構造）
     // ==========================================
     const VIEW_RADIUS = 38;
     const GRID_WIDTH = VIEW_RADIUS * 2 + 1;
-    const MAX_GROUND_BLOCKS = GRID_WIDTH * GRID_WIDTH * 4;
+    // 地表層（薄い0.2〜の表土）＋下層の土・岩柱
+    const MAX_GROUND_BLOCKS = GRID_WIDTH * GRID_WIDTH * 2;
 
+    // 基準ボックス（高さ1、上面が y=0 になるように原点オフセット）
     const blockGeo = new THREE.BoxGeometry(1, 1, 1);
     blockGeo.translate(0, -0.5, 0);
 
@@ -399,7 +434,7 @@
     scene.add(groundInst);
 
     // ==========================================
-    // 5. リアル樹皮・葉テクスチャ付き立体樹木＆草
+    // 5. 立体的な樹木＆草むら（InstancedMesh）
     // ==========================================
     const MAX_TREES = 460;
     const trunkGeo = new THREE.CylinderGeometry(0.16, 0.30, 2.4, 8);
@@ -440,181 +475,337 @@
     scene.add(grassInst);
 
     // ==========================================
-    // 6. 野生動物（CC0相当3Dモデル構築：オオカミ＆シカ）
+    // 6. 高精細3D野生動物（有機的フォルム＆多関節アニメーション付きオオカミ・シカ）
     // ==========================================
-    const wolfFurMat = new THREE.MeshStandardMaterial({
-      color: 0x6b7280,
+    const wolfBackMat = new THREE.MeshStandardMaterial({
+      color: 0x4b5563,
       map: furTex.map,
       bumpMap: furTex.bumpMap,
-      bumpScale: 0.03,
+      bumpScale: 0.035,
+      roughness: 0.85
+    });
+    const wolfSideMat = new THREE.MeshStandardMaterial({
+      color: 0x71717a,
+      map: furTex.map,
+      bumpMap: furTex.bumpMap,
+      bumpScale: 0.035,
       roughness: 0.85
     });
     const wolfBellyMat = new THREE.MeshStandardMaterial({
-      color: 0xd1d5db,
+      color: 0xe4e4e7,
       map: furTex.map,
-      roughness: 0.85
+      roughness: 0.88
     });
-    const wolfDarkMat = new THREE.MeshStandardMaterial({
-      color: 0x1f2937,
-      roughness: 0.7
+    const darkDetailMat = new THREE.MeshStandardMaterial({
+      color: 0x18181b,
+      roughness: 0.65
     });
-    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+    const wolfEyeMat = new THREE.MeshStandardMaterial({
+      color: 0xf59e0b,
+      emissive: 0xb45309,
+      emissiveIntensity: 0.4,
+      roughness: 0.2
+    });
 
-    const deerFurMat = new THREE.MeshStandardMaterial({
-      color: 0xb46528,
+    const deerCoatMat = new THREE.MeshStandardMaterial({
+      color: 0xa85520,
       map: furTex.map,
       bumpMap: furTex.bumpMap,
-      bumpScale: 0.03,
-      roughness: 0.85
+      bumpScale: 0.035,
+      roughness: 0.84
+    });
+    const deerBellyMat = new THREE.MeshStandardMaterial({
+      color: 0xf5f5f4,
+      map: furTex.map,
+      roughness: 0.88
     });
     const antlerMat = new THREE.MeshStandardMaterial({
-      color: 0xe7e5e4,
-      roughness: 0.6
+      color: 0xd6d3d1,
+      roughness: 0.55
     });
 
-    // 関節アニメーション付き3Dオオカミ生成関数
-    function createWolfMesh() {
+    // 滑らかな有機的3Dオオカミ生成（曲面カプセル・肩腰の筋肉・耳・マズル・ふさふさ尾・2関節脚）
+    function createRealisticWolf() {
       const root = new THREE.Group();
+      const bodyPivot = new THREE.Group();
+      root.add(bodyPivot);
 
-      // 胴体（胸・腰）
-      const chest = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.48, 0.65), wolfFurMat);
-      chest.position.set(0, 0.62, 0.18);
-      root.add(chest);
+      // 胸郭（厚みのある前胴体）
+      const chestGeo = new THREE.SphereGeometry(0.27, 14, 12);
+      chestGeo.scale(0.85, 0.96, 1.35);
+      const chest = new THREE.Mesh(chestGeo, wolfSideMat);
+      chest.position.set(0, 0.64, 0.22);
+      bodyPivot.add(chest);
 
-      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.42, 0.62), wolfFurMat);
-      torso.position.set(0, 0.60, -0.32);
-      root.add(torso);
+      // 背中の濃い毛並みマント
+      const mantleGeo = new THREE.SphereGeometry(0.25, 12, 10);
+      mantleGeo.scale(0.82, 0.75, 1.55);
+      const mantle = new THREE.Mesh(mantleGeo, wolfBackMat);
+      mantle.position.set(0, 0.72, 0.04);
+      bodyPivot.add(mantle);
 
-      const belly = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.14, 1.05), wolfBellyMat);
-      belly.position.set(0, 0.41, -0.05);
-      root.add(belly);
+      // 腹部・腰（引き締まった後胴体）
+      const abdomenGeo = new THREE.SphereGeometry(0.22, 12, 10);
+      abdomenGeo.scale(0.82, 0.88, 1.45);
+      const abdomen = new THREE.Mesh(abdomenGeo, wolfSideMat);
+      abdomen.position.set(0, 0.62, -0.24);
+      bodyPivot.add(abdomen);
 
-      // 首と頭部
-      const neck = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.36, 0.34), wolfFurMat);
-      neck.position.set(0, 0.82, 0.48);
-      neck.rotation.x = -0.35;
-      root.add(neck);
+      const bellyGeo = new THREE.SphereGeometry(0.20, 12, 10);
+      bellyGeo.scale(0.75, 0.65, 1.5);
+      const belly = new THREE.Mesh(bellyGeo, wolfBellyMat);
+      belly.position.set(0, 0.50, 0.02);
+      bodyPivot.add(belly);
 
+      // 首とたてがみ
+      const neckGroup = new THREE.Group();
+      neckGroup.position.set(0, 0.74, 0.44);
+      bodyPivot.add(neckGroup);
+
+      const neckGeo = new THREE.CylinderGeometry(0.15, 0.22, 0.42, 12);
+      const neck = new THREE.Mesh(neckGeo, wolfSideMat);
+      neck.position.set(0, 0.14, 0.10);
+      neck.rotation.x = 0.55;
+      neckGroup.add(neck);
+
+      // 頭部グループ
       const headGroup = new THREE.Group();
-      headGroup.position.set(0, 0.96, 0.64);
-      root.add(headGroup);
+      headGroup.position.set(0, 0.28, 0.24);
+      neckGroup.add(headGroup);
 
-      const skull = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.30, 0.36), wolfFurMat);
-      headGroup.add(skull);
+      const craniumGeo = new THREE.SphereGeometry(0.18, 14, 12);
+      craniumGeo.scale(0.95, 0.90, 1.12);
+      const cranium = new THREE.Mesh(craniumGeo, wolfBackMat);
+      headGroup.add(cranium);
 
-      // マズル（鼻先）
-      const snout = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.28), wolfBellyMat);
-      snout.position.set(0, -0.05, 0.26);
-      headGroup.add(snout);
+      // 頬のふさふさ毛
+      const cheekGeo = new THREE.SphereGeometry(0.16, 10, 8);
+      cheekGeo.scale(1.18, 0.72, 0.85);
+      const cheek = new THREE.Mesh(cheekGeo, wolfBellyMat);
+      cheek.position.set(0, -0.04, -0.02);
+      headGroup.add(cheek);
 
-      const nose = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.07, 0.06), wolfDarkMat);
-      nose.position.set(0, 0.01, 0.40);
+      // 細長いマズル（上顎・下顎・鼻）
+      const muzzleGeo = new THREE.CylinderGeometry(0.065, 0.105, 0.26, 10);
+      muzzleGeo.rotateX(Math.PI / 2);
+      const muzzle = new THREE.Mesh(muzzleGeo, wolfBellyMat);
+      muzzle.position.set(0, -0.03, 0.22);
+      headGroup.add(muzzle);
+
+      const muzzleBridge = new THREE.Mesh(muzzleGeo, wolfBackMat);
+      muzzleBridge.scale.set(0.85, 0.6, 0.98);
+      muzzleBridge.position.set(0, 0.005, 0.21);
+      headGroup.add(muzzleBridge);
+
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 8), darkDetailMat);
+      nose.position.set(0, -0.01, 0.35);
       headGroup.add(nose);
 
-      // 耳（左右）
-      const earGeo = new THREE.ConeGeometry(0.065, 0.18, 4);
-      const earL = new THREE.Mesh(earGeo, wolfDarkMat);
-      earL.position.set(0.11, 0.22, -0.04);
-      const earR = new THREE.Mesh(earGeo, wolfDarkMat);
-      earR.position.set(-0.11, 0.22, -0.04);
+      // 三角の立ち耳（左右）
+      const earGeo = new THREE.ConeGeometry(0.055, 0.17, 6);
+      const earL = new THREE.Mesh(earGeo, wolfBackMat);
+      earL.position.set(0.10, 0.19, -0.03);
+      earL.rotation.z = -0.18;
+      const earR = new THREE.Mesh(earGeo, wolfBackMat);
+      earR.position.set(-0.10, 0.19, -0.03);
+      earR.rotation.z = 0.18;
       headGroup.add(earL, earR);
 
-      // 鋭い目（左右）
-      const eyeGeo = new THREE.BoxGeometry(0.04, 0.04, 0.04);
-      const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
-      eyeL.position.set(0.16, 0.05, 0.12);
-      const eyeR = new THREE.Mesh(eyeGeo, eyeMat);
-      eyeR.position.set(-0.16, 0.05, 0.12);
+      // 目（左右）
+      const eyeGeo = new THREE.SphereGeometry(0.024, 8, 8);
+      const eyeL = new THREE.Mesh(eyeGeo, wolfEyeMat);
+      eyeL.position.set(0.11, 0.04, 0.13);
+      const eyeR = new THREE.Mesh(eyeGeo, wolfEyeMat);
+      eyeR.position.set(-0.11, 0.04, 0.13);
       headGroup.add(eyeL, eyeR);
 
-      // 尻尾
-      const tailGroup = new THREE.Group();
-      tailGroup.position.set(0, 0.68, -0.62);
-      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.55, 6), wolfDarkMat);
-      tail.position.set(0, -0.18, -0.18);
-      tail.rotation.x = -2.35;
-      tailGroup.add(tail);
-      root.add(tailGroup);
+      // ふさふさした尻尾（根元・中間・先端の2段構成）
+      const tailPivot = new THREE.Group();
+      tailPivot.position.set(0, 0.66, -0.52);
+      bodyPivot.add(tailPivot);
 
-      // 4本の脚（歩行アニメーション用にピボット作成）
-      const legGeo = new THREE.BoxGeometry(0.11, 0.48, 0.12);
-      legGeo.translate(0, -0.24, 0);
+      const tailUpperGeo = new THREE.CylinderGeometry(0.065, 0.045, 0.32, 8);
+      tailUpperGeo.translate(0, -0.16, 0);
+      const tailUpper = new THREE.Mesh(tailUpperGeo, wolfBackMat);
+      tailUpper.rotation.x = 0.55;
+      tailPivot.add(tailUpper);
+
+      const tailTipGeo = new THREE.ConeGeometry(0.075, 0.34, 8);
+      tailTipGeo.translate(0, -0.17, 0);
+      const tailTip = new THREE.Mesh(tailTipGeo, darkDetailMat);
+      tailTip.position.set(0, -0.26, -0.16);
+      tailTip.rotation.x = 0.35;
+      tailPivot.add(tailTip);
+
+      // 4本の関節付き脚（大腿＋下腿＋足先）
       const legs = [];
-      const legCoords = [
-        [0.16, 0.46, 0.34],  // 前左
-        [-0.16, 0.46, 0.34], // 前右
-        [0.15, 0.46, -0.45], // 後左
-        [-0.15, 0.46, -0.45] // 後右
+      const legConfigs = [
+        { x: 0.15, y: 0.54, z: 0.30, isFront: true },
+        { x: -0.15, y: 0.54, z: 0.30, isFront: true },
+        { x: 0.15, y: 0.56, z: -0.36, isFront: false },
+        { x: -0.15, y: 0.56, z: -0.36, isFront: false }
       ];
-      for (const [lx, ly, lz] of legCoords) {
-        const leg = new THREE.Mesh(legGeo, wolfFurMat);
-        leg.position.set(lx, ly, lz);
-        root.add(leg);
-        legs.push(leg);
+
+      for (const cfg of legConfigs) {
+        const hipPivot = new THREE.Group();
+        hipPivot.position.set(cfg.x, cfg.y, cfg.z);
+        root.add(hipPivot);
+
+        const upperGeo = new THREE.CylinderGeometry(0.068, 0.048, 0.28, 8);
+        upperGeo.translate(0, -0.14, 0);
+        const upper = new THREE.Mesh(upperGeo, wolfSideMat);
+        upper.rotation.x = cfg.isFront ? 0.08 : -0.16;
+        hipPivot.add(upper);
+
+        const kneePivot = new THREE.Group();
+        kneePivot.position.set(0, -0.26, cfg.isFront ? -0.02 : 0.04);
+        hipPivot.add(kneePivot);
+
+        const lowerGeo = new THREE.CylinderGeometry(0.044, 0.036, 0.28, 8);
+        lowerGeo.translate(0, -0.14, 0);
+        const lower = new THREE.Mesh(lowerGeo, wolfBellyMat);
+        kneePivot.add(lower);
+
+        const pawGeo = new THREE.SphereGeometry(0.046, 8, 8);
+        pawGeo.scale(1.0, 0.65, 1.35);
+        const paw = new THREE.Mesh(pawGeo, darkDetailMat);
+        paw.position.set(0, -0.27, 0.02);
+        kneePivot.add(paw);
+
+        legs.push({ hip: hipPivot, knee: kneePivot });
       }
 
-      return { mesh: root, head: headGroup, tail: tailGroup, legs };
+      return { mesh: root, body: bodyPivot, neck: neckGroup, head: headGroup, tail: tailPivot, legs };
     }
 
-    // 関節アニメーション付き3Dシカ生成関数
-    function createDeerMesh() {
+    // 滑らかな有機的3Dシカ生成（枝角・白い尾・スラリとした脚）
+    function createRealisticDeer() {
       const root = new THREE.Group();
+      const bodyPivot = new THREE.Group();
+      root.add(bodyPivot);
 
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.46, 1.15), deerFurMat);
-      body.position.set(0, 0.78, 0);
-      root.add(body);
+      const torsoGeo = new THREE.SphereGeometry(0.25, 14, 12);
+      torsoGeo.scale(0.85, 0.92, 2.15);
+      const torso = new THREE.Mesh(torsoGeo, deerCoatMat);
+      torso.position.set(0, 0.84, 0);
+      bodyPivot.add(torso);
 
-      const neck = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.52, 0.24), deerFurMat);
-      neck.position.set(0, 1.12, 0.48);
-      neck.rotation.x = -0.22;
-      root.add(neck);
+      const bellyGeo = new THREE.SphereGeometry(0.21, 12, 10);
+      bellyGeo.scale(0.78, 0.65, 1.95);
+      const belly = new THREE.Mesh(bellyGeo, deerBellyMat);
+      belly.position.set(0, 0.70, 0);
+      bodyPivot.add(belly);
 
+      // 長く優雅な首
+      const neckGroup = new THREE.Group();
+      neckGroup.position.set(0, 0.94, 0.42);
+      bodyPivot.add(neckGroup);
+
+      const neckGeo = new THREE.CylinderGeometry(0.10, 0.16, 0.54, 10);
+      const neck = new THREE.Mesh(neckGeo, deerCoatMat);
+      neck.position.set(0, 0.22, 0.08);
+      neck.rotation.x = 0.28;
+      neckGroup.add(neck);
+
+      // 頭部と枝角
       const headGroup = new THREE.Group();
-      headGroup.position.set(0, 1.38, 0.58);
-      root.add(headGroup);
+      headGroup.position.set(0, 0.46, 0.16);
+      neckGroup.add(headGroup);
 
-      const head = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.24, 0.42), deerFurMat);
-      headGroup.add(head);
+      const skullGeo = new THREE.SphereGeometry(0.13, 12, 10);
+      skullGeo.scale(0.88, 0.85, 1.25);
+      const skull = new THREE.Mesh(skullGeo, deerCoatMat);
+      headGroup.add(skull);
 
-      // 角（枝分かれ表現）
-      const antlerL = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.03, 0.42, 5), antlerMat);
-      antlerL.position.set(0.09, 0.28, -0.05);
-      antlerL.rotation.z = -0.25;
-      const antlerR = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.03, 0.42, 5), antlerMat);
-      antlerR.position.set(-0.09, 0.28, -0.05);
-      antlerR.rotation.z = 0.25;
-      headGroup.add(antlerL, antlerR);
+      const snoutGeo = new THREE.CylinderGeometry(0.045, 0.075, 0.22, 10);
+      snoutGeo.rotateX(Math.PI / 2);
+      const snout = new THREE.Mesh(snoutGeo, deerCoatMat);
+      snout.position.set(0, -0.02, 0.18);
+      headGroup.add(snout);
 
-      const tailGroup = new THREE.Group();
-      tailGroup.position.set(0, 0.92, -0.58);
-      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.18, 0.10), wolfBellyMat);
-      tailGroup.add(tail);
-      root.add(tailGroup);
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 8), darkDetailMat);
+      nose.position.set(0, -0.01, 0.29);
+      headGroup.add(nose);
 
-      const legGeo = new THREE.BoxGeometry(0.09, 0.62, 0.10);
-      legGeo.translate(0, -0.31, 0);
-      const legs = [];
-      const legCoords = [
-        [0.15, 0.62, 0.42],
-        [-0.15, 0.62, 0.42],
-        [0.15, 0.62, -0.42],
-        [-0.15, 0.62, -0.42]
-      ];
-      for (const [lx, ly, lz] of legCoords) {
-        const leg = new THREE.Mesh(legGeo, deerFurMat);
-        leg.position.set(lx, ly, lz);
-        root.add(leg);
-        legs.push(leg);
+      // 大きな耳
+      const earGeo = new THREE.SphereGeometry(0.055, 8, 8);
+      earGeo.scale(0.45, 1.45, 0.75);
+      const earL = new THREE.Mesh(earGeo, deerCoatMat);
+      earL.position.set(0.12, 0.10, -0.04);
+      earL.rotation.z = -0.65;
+      const earR = new THREE.Mesh(earGeo, deerCoatMat);
+      earR.position.set(-0.12, 0.10, -0.04);
+      earR.rotation.z = 0.65;
+      headGroup.add(earL, earR);
+
+      // 枝分かれした立派な角
+      for (const side of [1, -1]) {
+        const mainBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.024, 0.44, 6), antlerMat);
+        mainBeam.position.set(side * 0.07, 0.26, -0.03);
+        mainBeam.rotation.z = -side * 0.32;
+        mainBeam.rotation.x = -0.15;
+        headGroup.add(mainBeam);
+
+        const tine1 = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.015, 0.18, 5), antlerMat);
+        tine1.position.set(side * 0.10, 0.26, 0.05);
+        tine1.rotation.x = 0.65;
+        headGroup.add(tine1);
+
+        const tine2 = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.014, 0.16, 5), antlerMat);
+        tine2.position.set(side * 0.13, 0.38, 0.02);
+        tine2.rotation.x = 0.45;
+        headGroup.add(tine2);
       }
 
-      return { mesh: root, head: headGroup, tail: tailGroup, legs };
+      // 白い尻尾
+      const tailPivot = new THREE.Group();
+      tailPivot.position.set(0, 0.90, -0.52);
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.22, 6), deerBellyMat);
+      tail.position.set(0, -0.06, -0.04);
+      tail.rotation.x = -2.6;
+      tailPivot.add(tail);
+      bodyPivot.add(tailPivot);
+
+      // スラリとした4本の脚と蹄
+      const legs = [];
+      const legCoords = [
+        [0.13, 0.74, 0.36],
+        [-0.13, 0.74, 0.36],
+        [0.13, 0.74, -0.38],
+        [-0.13, 0.74, -0.38]
+      ];
+      for (const [lx, ly, lz] of legCoords) {
+        const hipPivot = new THREE.Group();
+        hipPivot.position.set(lx, ly, lz);
+        root.add(hipPivot);
+
+        const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.035, 0.38, 8), deerCoatMat);
+        upper.position.set(0, -0.19, 0);
+        hipPivot.add(upper);
+
+        const kneePivot = new THREE.Group();
+        kneePivot.position.set(0, -0.38, 0);
+        hipPivot.add(kneePivot);
+
+        const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.024, 0.36, 8), deerCoatMat);
+        lower.position.set(0, -0.18, 0);
+        kneePivot.add(lower);
+
+        const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.032, 0.05, 8), darkDetailMat);
+        hoof.position.set(0, -0.35, 0.01);
+        kneePivot.add(hoof);
+
+        legs.push({ hip: hipPivot, knee: kneePivot });
+      }
+
+      return { mesh: root, body: bodyPivot, neck: neckGroup, head: headGroup, tail: tailPivot, legs };
     }
 
-    // 野生動物スポーン管理（オオカミ18頭、シカ16頭をプレイヤー周囲に配置＆リポップ）
+    // 野生動物スポーン管理
     const animals = [];
 
     function spawnAnimal(type, nearX, nearZ, minRadius = 10, maxRadius = 46) {
-      const rig = type === 'wolf' ? createWolfMesh() : createDeerMesh();
+      const rig = type === 'wolf' ? createRealisticWolf() : createRealisticDeer();
       const angle = Math.random() * Math.PI * 2;
       const r = minRadius + Math.random() * (maxRadius - minRadius);
       const x = nearX + Math.cos(angle) * r;
@@ -637,12 +828,11 @@
       });
     }
 
-    // 初期スポーン（スタート地点のすぐ近くにも数頭配置してすぐ見つけられるようにする）
     for (let i = 0; i < 18; i++) {
-      spawnAnimal('wolf', 0, 0, i < 3 ? 8 : 14, i < 3 ? 22 : 48);
+      spawnAnimal('wolf', 0, 0, i < 3 ? 7 : 14, i < 3 ? 20 : 48);
     }
     for (let i = 0; i < 16; i++) {
-      spawnAnimal('deer', 0, 0, i < 2 ? 10 : 16, i < 2 ? 25 : 48);
+      spawnAnimal('deer', 0, 0, i < 2 ? 9 : 16, i < 2 ? 22 : 48);
     }
 
     function updateAnimals(dt, time) {
@@ -652,7 +842,6 @@
       for (const a of animals) {
         const distToPlayer = Math.hypot(a.x - player.x, a.z - player.z);
 
-        // プレイヤーから遠く離れすぎたら進行方向の前方に再配置して常に自然界の生き物に出会えるようにする
         if (distToPlayer > 56) {
           const spawnAngle = player.yaw + (Math.random() - 0.5) * 2.4;
           const spawnDist = 28 + Math.random() * 20;
@@ -667,20 +856,15 @@
           else nearbyDeer++;
         }
 
-        // AI行動パターン
         a.stateTimer -= dt;
         if (a.type === 'deer' && distToPlayer < 11) {
-          // シカはプレイヤーが近づくと驚いて反対方向へ走る
           a.yaw = Math.atan2(a.x - player.x, a.z - player.z);
-          a.speed = 5.2;
+          a.speed = 5.4;
           a.stateTimer = 1.5;
         } else if (a.type === 'wolf' && distToPlayer < 14 && distToPlayer > 3.2) {
-          // オオカミは近づくと警戒しながらプレイヤーの方を向いて様子を伺う／並走する
-          const targetYaw = Math.atan2(player.x - a.x, player.z - a.z);
-          a.yaw = targetYaw;
-          a.speed = distToPlayer > 7 ? 3.2 : 0;
+          a.yaw = Math.atan2(player.x - a.x, player.z - a.z);
+          a.speed = distToPlayer > 6.5 ? 3.2 : 0;
         } else if (a.stateTimer <= 0) {
-          // 通常の気ままな散策と立ち止まり
           if (Math.random() < 0.35) {
             a.speed = 0;
             a.stateTimer = 1.5 + Math.random() * 2.5;
@@ -691,7 +875,6 @@
           }
         }
 
-        // 移動と地形追従
         if (a.speed > 0.01) {
           const nx = a.x + Math.sin(a.yaw) * a.speed * dt;
           const nz = a.z + Math.cos(a.yaw) * a.speed * dt;
@@ -701,33 +884,55 @@
             a.x = nx;
             a.z = nz;
           } else {
-            a.yaw += Math.PI * 0.75; // 急な崖では方向転換
+            a.yaw += Math.PI * 0.75;
           }
-          a.walkPhase += dt * a.speed * 3.2;
+          a.walkPhase += dt * a.speed * 3.4;
         }
 
         const groundY = getGroundHeight(a.x, a.z);
-        a.y += (groundY - a.y) * Math.min(1, dt * 12);
+        a.y += (groundY - a.y) * Math.min(1, dt * 14);
 
-        // メッシュの位置・回転・脚アニメーション更新
         a.rig.mesh.position.set(a.x, a.y, a.z);
         a.rig.mesh.rotation.y = a.yaw;
 
-        const swing = a.speed > 0.01 ? Math.sin(a.walkPhase) * 0.55 : 0;
-        a.rig.legs[0].rotation.x = swing;
-        a.rig.legs[1].rotation.x = -swing;
-        a.rig.legs[2].rotation.x = -swing;
-        a.rig.legs[3].rotation.x = swing;
+        // 関節を使ったリアルな歩行＆呼吸アニメーション
+        const isMoving = a.speed > 0.01;
+        const swing = isMoving ? Math.sin(a.walkPhase) * 0.52 : 0;
+        const kneeBend = isMoving ? Math.max(0, -Math.sin(a.walkPhase)) * 0.45 : 0;
+        const kneeBendAlt = isMoving ? Math.max(0, Math.sin(a.walkPhase)) * 0.45 : 0;
 
-        a.rig.tail.rotation.y = Math.sin(time * 4 + a.walkPhase) * 0.25;
-        a.rig.head.rotation.y = a.speed === 0 ? Math.sin(time * 1.5 + a.x) * 0.2 : 0;
+        a.rig.legs[0].hip.rotation.x = swing;
+        a.rig.legs[0].knee.rotation.x = kneeBend;
+
+        a.rig.legs[1].hip.rotation.x = -swing;
+        a.rig.legs[1].knee.rotation.x = kneeBendAlt;
+
+        a.rig.legs[2].hip.rotation.x = -swing;
+        a.rig.legs[2].knee.rotation.x = kneeBendAlt;
+
+        a.rig.legs[3].hip.rotation.x = swing;
+        a.rig.legs[3].knee.rotation.x = kneeBend;
+
+        // 胴体の上下バウンス＆呼吸
+        a.rig.body.position.y = isMoving
+          ? Math.abs(Math.sin(a.walkPhase)) * 0.035
+          : Math.sin(time * 2.5 + a.x) * 0.012;
+
+        // 首と頭の自然な動き（立ち止まり時は草を食む／周囲を見回す）
+        if (!isMoving && a.type === 'deer') {
+          a.rig.neck.rotation.x = 0.35 + Math.sin(time * 1.2 + a.z) * 0.28;
+        } else {
+          a.rig.neck.rotation.x = 0;
+        }
+        a.rig.head.rotation.y = !isMoving ? Math.sin(time * 1.6 + a.x) * 0.25 : 0;
+        a.rig.tail.rotation.y = Math.sin(time * 4.5 + a.walkPhase) * 0.28;
       }
 
       return { nearbyWolves, nearbyDeer };
     }
 
     // ==========================================
-    // 7. 周囲のブロック地面＆立体草木の一括更新
+    // 7. 周囲のブロック地面（0.2精度の表土＋断面柱）の一括更新
     // ==========================================
     const dummy = new THREE.Object3D();
     const tmpColor = new THREE.Color();
@@ -752,37 +957,51 @@
           const hE = getGroundHeight(bx + 1, bz);
           const hW = getGroundHeight(bx - 1, bz);
           const minNeighbor = Math.min(topY, hN, hS, hE, hW);
-          const bottomY = Math.min(topY - 1, minNeighbor - 1);
 
-          for (let y = topY; y > bottomY && bIdx < MAX_GROUND_BLOCKS; y -= 1) {
-            dummy.position.set(bx, y, bz);
-            dummy.scale.set(1, 1, 1);
+          // 1. 最上部の表土ブロック（厚さ 0.2）
+          if (bIdx < MAX_GROUND_BLOCKS) {
+            dummy.position.set(bx, topY, bz);
+            dummy.scale.set(1, 0.2, 1);
             dummy.rotation.set(0, 0, 0);
             dummy.updateMatrix();
             groundInst.setMatrixAt(bIdx, dummy.matrix);
 
-            if (y === topY) {
-              if (dist < PLAINS_RADIUS) {
-                const shade = 0.88 + hash2D(bx, bz) * 0.18;
-                tmpColor.setRGB(0.34 * shade, 0.65 * shade, 0.22 * shade);
-              } else if (dist < FOREST_RADIUS) {
-                const shade = 0.84 + hash2D(bx, bz) * 0.18;
-                tmpColor.setRGB(0.18 * shade, 0.44 * shade, 0.17 * shade);
-              } else {
-                if (topY > 35) tmpColor.setRGB(0.92, 0.95, 0.98);
-                else tmpColor.setRGB(0.48, 0.47, 0.50);
-              }
+            if (dist < PLAINS_RADIUS) {
+              const shade = 0.88 + hash2D(bx, bz) * 0.18;
+              tmpColor.setRGB(0.34 * shade, 0.65 * shade, 0.22 * shade);
+            } else if (dist < FOREST_RADIUS) {
+              const shade = 0.84 + hash2D(bx, bz) * 0.18;
+              tmpColor.setRGB(0.18 * shade, 0.44 * shade, 0.17 * shade);
             } else {
-              if (y > -3) {
-                tmpColor.setRGB(0.48, 0.31, 0.17); // 土の断面
-              } else {
-                tmpColor.setRGB(0.35, 0.37, 0.41); // 深い岩層
-              }
+              if (topY > 35) tmpColor.setRGB(0.92, 0.95, 0.98);
+              else tmpColor.setRGB(0.48, 0.47, 0.50);
             }
             groundInst.setColorAt(bIdx, tmpColor);
             bIdx++;
           }
 
+          // 2. 表土の下の断面ブロック（穴や崖の側面壁：必要な深さ分を一気に1本の柱として描画し軽量＆隙間ゼロ）
+          const subTop = roundTo02(topY - 0.2);
+          const subBottom = Math.min(roundTo02(topY - 1.2), roundTo02(minNeighbor - 0.4));
+          const columnHeight = Math.max(0.2, roundTo02(subTop - subBottom));
+
+          if (bIdx < MAX_GROUND_BLOCKS) {
+            dummy.position.set(bx, subTop, bz);
+            dummy.scale.set(1, columnHeight, 1);
+            dummy.rotation.set(0, 0, 0);
+            dummy.updateMatrix();
+            groundInst.setMatrixAt(bIdx, dummy.matrix);
+
+            if (topY > -2.5) {
+              tmpColor.setRGB(0.48, 0.31, 0.17); // 土の断面層
+            } else {
+              tmpColor.setRGB(0.35, 0.37, 0.41); // 深い岩層
+            }
+            groundInst.setColorAt(bIdx, tmpColor);
+            bIdx++;
+          }
+
+          // 3. 自然地形上の草木
           const isDug = digMap.has(`${bx},${bz}`);
           if (!isDug && dist < FOREST_RADIUS + 400) {
             const rVal = hash2D(bx * 1.7, bz * 2.3);
@@ -822,9 +1041,9 @@
     }
 
     // ==========================================
-    // 8. 掘削照準マーカー＆プレイヤー制御
+    // 8. 視線レイキャストによる正確な照準＆掘削（真下も掘削可能！）
     // ==========================================
-    const markerGeo = new THREE.BoxGeometry(1.04, 0.54, 1.04);
+    const markerGeo = new THREE.BoxGeometry(1.03, 0.22, 1.03);
     const markerEdges = new THREE.EdgesGeometry(markerGeo);
     const digMarker = new THREE.LineSegments(
       markerEdges,
@@ -839,7 +1058,7 @@
       vy: 0,
       eyeHeight: 1.65,
       yaw: 0,
-      pitch: -0.22,
+      pitch: -0.35,
       onGround: true,
       isDashing: false
     };
@@ -857,19 +1076,45 @@
       if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') setDash(false);
     });
 
+    // カメラの目線位置と視線ベクトル（pitch / yaw）から実際に当たっている地面ブロックを特定
+    const rayOrigin = new THREE.Vector3();
+    const rayDir = new THREE.Vector3();
+    const rayEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+
     function getTargetBlock() {
-      const reach = 1.6;
-      const tx = player.x - Math.sin(player.yaw) * reach;
-      const tz = player.z - Math.cos(player.yaw) * reach;
-      const bx = Math.round(tx);
-      const bz = Math.round(tz);
-      return { bx, bz, topY: getGroundHeight(bx, bz) };
+      rayOrigin.set(player.x, player.y + player.eyeHeight, player.z);
+      rayEuler.set(player.pitch, player.yaw, 0, 'YXZ');
+      rayDir.set(0, 0, -1).applyEuler(rayEuler).normalize();
+
+      const maxReach = 4.5;
+      const step = 0.08;
+
+      // 視線に沿って少しずつ進み、地面の高さ以下に最初に触れたブロックを返す
+      for (let d = 0.1; d <= maxReach; d += step) {
+        const px = rayOrigin.x + rayDir.x * d;
+        const py = rayOrigin.y + rayDir.y * d;
+        const pz = rayOrigin.z + rayDir.z * d;
+
+        const bx = Math.round(px);
+        const bz = Math.round(pz);
+        const groundY = getGroundHeight(bx, bz);
+
+        if (py <= groundY) {
+          return { bx, bz, topY: groundY, hit: true };
+        }
+      }
+
+      // 空や遠くを見ている場合は、真下〜少し前方の足元をフォールバックターゲットにする
+      const fbX = Math.round(player.x - Math.sin(player.yaw) * 1.2);
+      const fbZ = Math.round(player.z - Math.cos(player.yaw) * 1.2);
+      return { bx: fbX, bz: fbZ, topY: getGroundHeight(fbX, fbZ), hit: false };
     }
 
+    // 掘削実行（0.2ずつ、最大Y=-6.0まで）
     function performDig() {
       const target = getTargetBlock();
       if (target.topY > MIN_DIG_Y) {
-        const nextY = Math.max(MIN_DIG_Y, Math.round((target.topY - 0.5) * 2) / 2);
+        const nextY = Math.max(MIN_DIG_Y, roundTo02(target.topY - DIG_STEP));
         digMap.set(`${target.bx},${target.bz}`, nextY);
         updateVisibleChunks(player.x, player.z);
       }
@@ -879,7 +1124,7 @@
     btnDig.addEventListener('click', (e) => { e.stopPropagation(); performDig(); });
     btnDig.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); performDig(); }, { passive: false });
 
-    // ジョイスティック
+    // バーチャルジョイスティック
     const joyZone = document.getElementById('joystick-zone');
     const joyKnob = document.getElementById('joystick-knob');
     let joyTouchId = null;
@@ -928,7 +1173,7 @@
     joyZone.addEventListener('touchend', resetJoystick);
     joyZone.addEventListener('touchcancel', resetJoystick);
 
-    // 視点ドラッグ
+    // 画面ドラッグで視点回転（真下 -88度 までしっかり向けられる）
     let lookTouchId = null;
     let lastLookX = 0, lastLookY = 0;
     let isMouseLooking = false;
@@ -974,7 +1219,8 @@
     function rotateCamera(dx, dy) {
       player.yaw -= dx * 0.004;
       player.pitch -= dy * 0.004;
-      player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch));
+      const maxPitch = Math.PI / 2 - 0.02; // 真下・真上近くまで回転可能
+      player.pitch = Math.max(-maxPitch, Math.min(maxPitch, player.pitch));
     }
 
     const btnDash = document.getElementById('btn-dash');
@@ -996,7 +1242,7 @@
     btnJump.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); triggerJump(); }, { passive: false });
 
     // ==========================================
-    // 9. HUD & ミニマップ（動物レーダー表示付き）
+    // 9. HUD & ミニマップ
     // ==========================================
     const zoneBadge = document.getElementById('zone-badge');
     const coordText = document.getElementById('coord-text');
@@ -1027,7 +1273,6 @@
         zoneBadge.style.color = '#0f172a';
       }
 
-      // ミニマップ描画
       const w = minimapCanvas.width;
       const h = minimapCanvas.height;
       const cx = w / 2;
@@ -1048,7 +1293,6 @@
       mmCtx.fillStyle = '#4ade80';
       mmCtx.fill();
 
-      // 周囲の野生動物をミニマップに表示
       for (const a of animals) {
         const ax = cx + a.x * scale;
         const az = cy + a.z * scale;
@@ -1056,7 +1300,6 @@
         mmCtx.fillRect(ax - 1.2, az - 1.2, 2.4, 2.4);
       }
 
-      // プレイヤー現在地
       const px = cx + player.x * scale;
       const pz = cy + player.z * scale;
       mmCtx.beginPath();
@@ -1121,14 +1364,14 @@
         updateVisibleChunks(lastChunkX, lastChunkZ);
       }
 
-      // 野生動物の更新
       const animalCounts = updateAnimals(dt, elapsed);
 
       camera.position.set(player.x, player.y + player.eyeHeight, player.z);
       camera.quaternion.setFromEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'));
 
       const target = getTargetBlock();
-      digMarker.position.set(target.bx, target.topY - 0.25, target.bz);
+      digMarker.position.set(target.bx, target.topY - 0.1, target.bz);
+      digMarker.material.color.setHex(target.hit ? 0xfacc15 : 0x94a3b8);
 
       updateHUD(target, animalCounts);
       renderer.render(scene, camera);
