@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>オープンワールド本格スケール (2万×5万) リアル小隊＆完全同期塹壕掘削システム</title>
+  <title>オープンワールド本格スケール (2万×5万) BF1風ハードコア・雪原塹壕戦</title>
   <style>
     * {
       box-sizing: border-box;
@@ -17,7 +17,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background-color: #87ceeb;
+      background-color: #2b3540;
       font-family: 'Segoe UI', 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
     }
     #canvas-container {
@@ -31,8 +31,8 @@
       position: absolute;
       top: 50%;
       left: 50%;
-      width: 16px;
-      height: 16px;
+      width: 14px;
+      height: 14px;
       transform: translate(-50%, -50%);
       z-index: 9;
       pointer-events: none;
@@ -40,20 +40,20 @@
     #crosshair::before, #crosshair::after {
       content: '';
       position: absolute;
-      background: rgba(255, 255, 255, 0.85);
-      box-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
+      background: rgba(255, 255, 255, 0.75);
+      box-shadow: 0 0 4px rgba(0, 0, 0, 0.9);
     }
-    #crosshair::before { top: 7px; left: 0; width: 16px; height: 2px; }
-    #crosshair::after { top: 0; left: 7px; width: 2px; height: 16px; }
+    #crosshair::before { top: 6px; left: 0; width: 14px; height: 2px; }
+    #crosshair::after { top: 0; left: 6px; width: 2px; height: 14px; }
 
     .hud-panel {
       position: absolute;
       z-index: 10;
-      background: rgba(15, 23, 42, 0.78);
+      background: rgba(15, 23, 42, 0.82);
       backdrop-filter: blur(6px);
       color: #f8fafc;
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px;
       padding: 10px 14px;
       pointer-events: none;
     }
@@ -65,13 +65,13 @@
     }
     #zone-badge {
       display: inline-block;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
       padding: 3px 10px;
       border-radius: 999px;
       margin-bottom: 6px;
-      background: #4ade80;
-      color: #052e16;
+      background: #64748b;
+      color: #f8fafc;
     }
     .stat-row {
       font-size: 13px;
@@ -84,7 +84,7 @@
       position: absolute;
       inset: 0;
       z-index: 50;
-      background: rgba(2, 6, 23, 0.94);
+      background: rgba(10, 15, 28, 0.95);
       backdrop-filter: blur(10px);
       display: none;
       flex-direction: column;
@@ -97,10 +97,10 @@
       width: min(85vw, 480px);
       height: min(85vw, 480px);
       background: #0f172a;
-      border: 3px solid #38bdf8;
-      border-radius: 16px;
+      border: 3px solid #64748b;
+      border-radius: 14px;
       cursor: crosshair;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.7);
     }
     .tactical-controls {
       display: flex;
@@ -113,14 +113,14 @@
       padding: 10px 18px;
       font-size: 13px;
       font-weight: 700;
-      border-radius: 10px;
+      border-radius: 8px;
       border: none;
       cursor: pointer;
       box-shadow: 0 4px 12px rgba(0,0,0,0.3);
     }
-    #btn-exec-trench { background: #22c55e; color: #052e16; }
-    #btn-exec-trench:active { background: #16a34a; }
-    #btn-clear-line { background: #ef4444; color: #fff; }
+    #btn-exec-trench { background: #334155; color: #f8fafc; border: 1px solid #64748b; }
+    #btn-exec-trench:active { background: #1e293b; }
+    #btn-clear-line { background: #7f1d1d; color: #fff; }
     #btn-close-map { background: #475569; color: #fff; }
 
     /* ミニマップ */
@@ -136,12 +136,12 @@
       display: block;
       width: 130px;
       height: 130px;
-      border-radius: 8px;
+      border-radius: 6px;
       background: #0f172a;
     }
     #minimap-label {
       font-size: 10px;
-      color: #38bdf8;
+      color: #94a3b8;
       margin-top: 4px;
       font-weight: 700;
     }
@@ -154,13 +154,13 @@
       transform: translateX(-50%);
       width: min(90vw, 480px);
       z-index: 25;
-      background: rgba(15, 23, 42, 0.92);
+      background: rgba(15, 23, 42, 0.94);
       backdrop-filter: blur(8px);
       color: #f8fafc;
-      border: 2px solid #38bdf8;
-      border-radius: 14px;
+      border: 1px solid #64748b;
+      border-radius: 12px;
       padding: 14px 18px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
       display: none;
       pointer-events: auto;
     }
@@ -170,17 +170,17 @@
       align-items: center;
       margin-bottom: 6px;
     }
-    #dialogue-name { font-size: 14px; font-weight: 700; color: #38bdf8; }
+    #dialogue-name { font-size: 14px; font-weight: 700; color: #94a3b8; }
     #dialogue-close {
-      background: rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.1);
       border: none;
       color: #fff;
       font-size: 12px;
       padding: 3px 10px;
-      border-radius: 6px;
+      border-radius: 4px;
       cursor: pointer;
     }
-    #dialogue-text { font-size: 14px; line-height: 1.6; color: #f1f5f9; }
+    #dialogue-text { font-size: 14px; line-height: 1.6; color: #e2e8f0; }
 
     /* ジョイスティック */
     #joystick-zone {
@@ -191,8 +191,8 @@
       height: 124px;
       z-index: 20;
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.16);
-      border: 2px solid rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.1);
+      border: 2px solid rgba(255, 255, 255, 0.25);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -201,8 +201,8 @@
       width: 50px;
       height: 50px;
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.85);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      background: rgba(255, 255, 255, 0.75);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
       transform: translate(0px, 0px);
     }
 
@@ -219,8 +219,8 @@
       width: 66px;
       height: 66px;
       border-radius: 50%;
-      border: 2px solid rgba(255, 255, 255, 0.45);
-      background: rgba(15, 23, 42, 0.78);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      background: rgba(15, 23, 42, 0.82);
       color: #fff;
       font-size: 12px;
       font-weight: 700;
@@ -230,15 +230,15 @@
       text-align: center;
       line-height: 1.2;
       cursor: pointer;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
     }
     .action-btn:active, .action-btn.active {
-      background: rgba(56, 189, 248, 0.85);
-      color: #0f172a;
+      background: rgba(100, 116, 139, 0.9);
+      color: #fff;
       border-color: #fff;
     }
-    #btn-talk { background: rgba(2, 132, 199, 0.92); border-color: #7dd3fc; display: none; }
-    #btn-dig { background: rgba(180, 83, 9, 0.9); border-color: #f59e0b; }
+    #btn-talk { background: rgba(51, 65, 85, 0.9); border-color: #94a3b8; display: none; }
+    #btn-dig { background: rgba(60, 40, 30, 0.9); border-color: #a3704c; }
 
     #help-tip {
       position: absolute;
@@ -247,8 +247,8 @@
       transform: translateX(-50%);
       z-index: 10;
       font-size: 12px;
-      color: rgba(255, 255, 255, 0.92);
-      background: rgba(15, 23, 42, 0.65);
+      color: rgba(255, 255, 255, 0.85);
+      background: rgba(15, 23, 42, 0.7);
       padding: 6px 14px;
       border-radius: 999px;
       pointer-events: none;
@@ -271,8 +271,8 @@
 
   <!-- タクティカルマップ画面 -->
   <div id="tactical-map-modal">
-    <h2 style="color: #38bdf8; margin: 0 0 6px 0; font-size: 17px;">オープンワールド戦術マップ (2万×5万)</h2>
-    <p style="color: #94a3b8; font-size: 11px; margin: 0 0 12px 0;">マップをドラッグして塹壕ラインを描き、「実行」で小隊が自動で掘削します</p>
+    <h2 style="color: #94a3b8; margin: 0 0 6px 0; font-size: 17px;">戦線オペレーションマップ (2万×5万)</h2>
+    <p style="color: #64748b; font-size: 11px; margin: 0 0 12px 0;">マップをドラッグして塹壕ラインを描き、「実行」で小隊が自動で掘削します</p>
     <canvas id="tactical-canvas" width="460" height="460"></canvas>
     <div class="tactical-controls">
       <button id="btn-exec-trench" class="tactical-btn">実行 (小隊で塹壕を掘る)</button>
@@ -282,7 +282,7 @@
   </div>
 
   <div id="status-panel" class="hud-panel">
-    <div id="zone-badge">丘陵地エリア</div>
+    <div id="zone-badge">前線雪原エリア</div>
     <div class="stat-row" id="coord-text">X: 0 / Z: 0</div>
     <div class="stat-row" id="alt-text">足元標高(Y): 0.0</div>
     <div class="stat-row" id="dig-text">照準の地面: 0.0 (上限 -6.0)</div>
@@ -390,9 +390,9 @@
     }
 
     // ==========================================
-    // 2. テクスチャ生成
+    // 2. BF1風・雪原＆泥土テクスチャ生成
     // ==========================================
-    function createSeamlessTexture(type) {
+    function createBattlefieldTexture(type) {
       const size = 256;
       const colorCanvas = document.createElement('canvas');
       colorCanvas.width = size; colorCanvas.height = size;
@@ -408,26 +408,30 @@
           const idx = (y * size + x) * 4;
           const fine = hash2D(x * 0.7, y * 0.7);
           const med = valueNoise(x * 0.14, y * 0.14);
-          let r = 170, g = 176, b = 162, bump = 128;
+          let r = 210, g = 215, b = 220, bump = 128;
 
           if (type === 'terrain') {
-            const grain = fine * 0.25 + med * 0.45;
-            const val = Math.floor(170 + grain * 85);
-            r = val; g = Math.min(255, val + 6); b = Math.max(0, val - 8);
+            // 雪と凍てついた泥土の混ざったハードコアな色彩
+            const grain = fine * 0.3 + med * 0.5;
+            const val = Math.floor(190 + grain * 50);
+            r = val - 10; g = val - 5; b = val + 15;
             bump = Math.floor(grain * 255);
           } else if (type === 'bark') {
-            const streak = valueNoise(x * 0.28, y * 0.03) * 0.65;
-            r = Math.floor(62 + streak * 48); g = Math.floor(42 + streak * 32); b = Math.floor(26 + streak * 20);
+            // 枯れ木・白樺風のダークな樹皮
+            const streak = valueNoise(x * 0.3, y * 0.04) * 0.7;
+            r = Math.floor(75 + streak * 30); g = Math.floor(70 + streak * 25); b = Math.floor(65 + streak * 20);
             bump = Math.floor(streak * 255);
           } else if (type === 'foliage') {
-            const leaf = fine * 0.45 + med * 0.55;
-            r = Math.floor(22 + leaf * 34); g = Math.floor(72 + leaf * 68); b = Math.floor(26 + leaf * 28);
+            // 凍てついた冬枯れの松葉・針葉樹
+            const leaf = fine * 0.4 + med * 0.4;
+            r = Math.floor(45 + leaf * 20); g = Math.floor(55 + leaf * 25); b = Math.floor(60 + leaf * 25);
             bump = Math.floor(leaf * 255);
           } else if (type === 'cloth') {
-            const weave = ((x % 4 === 0 || y % 4 === 0) ? 0.88 : 1.0);
-            const v = Math.floor(220 * weave);
-            r = v; g = v; b = v;
-            bump = Math.floor(weave * 200);
+            // 軍服・コートの重厚なウール素材
+            const weave = ((x % 4 === 0 || y % 4 === 0) ? 0.9 : 1.0);
+            const v = Math.floor(55 * weave);
+            r = v + 10; g = v + 15; b = v + 25;
+            bump = Math.floor(weave * 180);
           }
 
           imgData.data[idx] = r; imgData.data[idx+1] = g; imgData.data[idx+2] = b; imgData.data[idx+3] = 255;
@@ -441,18 +445,18 @@
       };
     }
 
-    const terrainTex = createSeamlessTexture('terrain');
-    const barkTex = createSeamlessTexture('bark');
-    const foliageTex = createSeamlessTexture('foliage');
-    const clothTex = createSeamlessTexture('cloth');
+    const terrainTex = createBattlefieldTexture('terrain');
+    const barkTex = createBattlefieldTexture('bark');
+    const foliageTex = createBattlefieldTexture('foliage');
+    const clothTex = createBattlefieldTexture('cloth');
 
     // ==========================================
-    // 3. シーン＆環境光・スカイシェーダー
+    // 3. BF1風・ダーク＆寒色系スカイシェーダー
     // ==========================================
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x8ecae6);
-    scene.fog = new THREE.FogExp2(0xbbe1fa, 0.0022);
+    scene.background = new THREE.Color(0x323e48);
+    scene.fog = new THREE.FogExp2(0x3b4a59, 0.002); // 荒涼とした重厚な霧
 
     const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 2000);
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -461,22 +465,23 @@
     renderer.outputEncoding = THREE.sRGBEncoding;
     container.appendChild(renderer.domElement);
 
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.75);
+    const ambientLight = new THREE.AmbientLight(0x94a3b8, 0.65);
     scene.add(ambientLight);
 
-    const hemiLight = new THREE.HemisphereLight(0xdff9fb, 0x535c68, 0.85);
+    const hemiLight = new THREE.HemisphereLight(0x64748b, 0x1e293b, 0.7);
     hemiLight.position.set(0, 500, 0);
     scene.add(hemiLight);
 
-    const dirLight = new THREE.DirectionalLight(0xfff7ed, 1.1);
-    dirLight.position.set(200, 400, 200);
+    const dirLight = new THREE.DirectionalLight(0xe2e8f0, 0.85);
+    dirLight.position.set(200, 300, 150);
     scene.add(dirLight);
 
+    // BF1スタイルのドラマチックな寒色系大気散乱スカイシェーダー
     const skyGeo = new THREE.SphereGeometry(1200, 32, 15);
     const skyMat = new THREE.ShaderMaterial({
       uniforms: {
-        topColor: { value: new THREE.Color(0x2980b9) },
-        bottomColor: { value: new THREE.Color(0xecf0f1) },
+        topColor: { value: new THREE.Color(0x1e293b) },
+        bottomColor: { value: new THREE.Color(0x64748b) },
         offset: { value: 33 },
         exponent: { value: 0.55 }
       },
@@ -504,19 +509,20 @@
     const skyDome = new THREE.Mesh(skyGeo, skyMat);
     scene.add(skyDome);
 
+    // 戦場のどんよりとした雲ドーム
     const cloudGroup = new THREE.Group();
-    const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.65 });
-    for (let i = 0; i < 40; i++) {
-      const cloudPiece = new THREE.Mesh(new THREE.DodecahedronGeometry(80 + Math.random() * 60, 1), cloudMat);
+    const cloudMat = new THREE.MeshLambertMaterial({ color: 0x475569, transparent: true, opacity: 0.5 });
+    for (let i = 0; i < 45; i++) {
+      const cloudPiece = new THREE.Mesh(new THREE.DodecahedronGeometry(90 + Math.random() * 70, 1), cloudMat);
       const angle = Math.random() * Math.PI * 2;
-      const dist = 400 + Math.random() * 500;
-      cloudPiece.position.set(Math.cos(angle) * dist, 350 + Math.random() * 80, Math.sin(angle) * dist);
+      const dist = 400 + Math.random() * 600;
+      cloudPiece.position.set(Math.cos(angle) * dist, 320 + Math.random() * 90, Math.sin(angle) * dist);
       cloudGroup.add(cloudPiece);
     }
     scene.add(cloudGroup);
 
     // ==========================================
-    // 4. ボクセル地面＆超立体的でリアルな樹木
+    // 4. ボクセル地面＆寒冷地の樹木
     // ==========================================
     const VIEW_RADIUS = 45;
     const GRID_WIDTH = VIEW_RADIUS * 2 + 1;
@@ -525,7 +531,7 @@
     const blockGeo = new THREE.BoxGeometry(1, 1, 1);
     blockGeo.translate(0, -0.5, 0);
     const blockMat = new THREE.MeshStandardMaterial({
-      map: terrainTex.map, bumpMap: terrainTex.bumpMap, bumpScale: 0.045, roughness: 0.88
+      map: terrainTex.map, bumpMap: terrainTex.bumpMap, bumpScale: 0.05, roughness: 0.85
     });
     const groundInst = new THREE.InstancedMesh(blockGeo, blockMat, MAX_GROUND_BLOCKS);
     groundInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -548,18 +554,18 @@
     scene.add(treeTrunkInst, treeLeaves1Inst, treeLeaves2Inst);
 
     // ==========================================
-    // 5. リアルな人型小隊NPCシステム（関節・装備・プロポーション強化）
+    // 5. スタイリッシュでリアルな兵士モデル（BF1 × スタイリッシュアバター）
     // ==========================================
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.75 });
-    const hairDarkMat = new THREE.MeshStandardMaterial({ color: 0x292524, roughness: 0.85 });
-    const helmetMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 });
-    const gearMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xd4b28c, roughness: 0.75 });
+    const helmetMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 }); // Stahlhelm風ヘルメット
+    const coatMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, map: clothTex.map, roughness: 0.8 });
+    const gearMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.75 });
 
     function createNameTagSprite(name, roleColor) {
       const canvas = document.createElement('canvas');
       canvas.width = 256; canvas.height = 64;
       const ctx = canvas.getContext('2d');
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
       ctx.beginPath(); ctx.roundRect(16, 10, 224, 44, 22); ctx.fill();
       ctx.strokeStyle = roleColor; ctx.lineWidth = 3; ctx.stroke();
       ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -569,24 +575,21 @@
       return sprite;
     }
 
-    function createRealisticNPCMesh(config) {
+    function createRealisticSoldierMesh(config) {
       const root = new THREE.Group();
       const bodyPivot = new THREE.Group();
       root.add(bodyPivot);
 
-      const shirtMat = new THREE.MeshStandardMaterial({ color: config.shirtColor, map: clothTex.map, roughness: 0.85 });
-      const pantsMat = new THREE.MeshStandardMaterial({ color: config.pantsColor, roughness: 0.88 });
-
-      // 胴体・タクティカルベスト
-      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.52, 10), shirtMat);
+      // コート＆ミリタリージャケット（スタイリッシュ＆重厚感）
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.52, 10), coatMat);
       torso.position.set(0, 1.04, 0);
       bodyPivot.add(torso);
 
-      const vest = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.36, 0.20), gearMat);
-      vest.position.set(0, 1.06, 0);
-      bodyPivot.add(vest);
+      const belt = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.08, 0.21), gearMat);
+      belt.position.set(0, 0.85, 0);
+      bodyPivot.add(belt);
 
-      // 頭部・ヘルメット
+      // 頭部・スチールヘルメット
       const headGroup = new THREE.Group();
       headGroup.position.set(0, 1.48, 0);
       bodyPivot.add(headGroup);
@@ -595,8 +598,8 @@
       head.scale.set(0.9, 1.05, 0.95);
       headGroup.add(head);
 
-      const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.145, 12, 10, 0, Math.PI*2, 0, Math.PI*0.6), helmetMat);
-      helmet.position.set(0, 0.03, 0);
+      const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.148, 12, 10, 0, Math.PI*2, 0, Math.PI*0.58), helmetMat);
+      helmet.position.set(0, 0.04, 0);
       headGroup.add(helmet);
 
       // 両腕（肩・上腕・前腕の関節構造）
@@ -605,25 +608,25 @@
 
       const armL = new THREE.Group();
       armL.position.set(0.22, 1.24, 0);
-      armL.add(new THREE.Mesh(armGeo, shirtMat));
+      armL.add(new THREE.Mesh(armGeo, coatMat));
 
       const armR = new THREE.Group();
       armR.position.set(-0.22, 1.24, 0);
-      armR.add(new THREE.Mesh(armGeo, shirtMat));
+      armR.add(new THREE.Mesh(armGeo, coatMat));
 
       bodyPivot.add(armL, armR);
 
-      // 両脚（股関節・太もも・すね・ブーツの関節構造）
+      // 両脚（股関節・ブーツの関節構造）
       const legGeo = new THREE.CylinderGeometry(0.055, 0.042, 0.64, 8);
       legGeo.translate(0, -0.32, 0);
 
       const legL = new THREE.Group();
       legL.position.set(0.09, 0.76, 0);
-      legL.add(new THREE.Mesh(legGeo, pantsMat));
+      legL.add(new THREE.Mesh(legGeo, gearMat));
 
       const legR = new THREE.Group();
       legR.position.set(-0.09, 0.76, 0);
-      legR.add(new THREE.Mesh(legGeo, pantsMat));
+      legR.add(new THREE.Mesh(legGeo, gearMat));
 
       root.add(legL, legR);
 
@@ -636,13 +639,13 @@
 
     const npcs = [];
     const npcConfigs = [
-      { name: '小隊長 レックス', badgeColor: '#38bdf8', shirtColor: 0x1e3a8a, pantsColor: 0x0f172a },
-      { name: '戦闘工兵 カイル', badgeColor: '#4ade80', shirtColor: 0x14532d, pantsColor: 0x27272a },
-      { name: '支援兵 トーマス', badgeColor: '#fbbf24', shirtColor: 0x78350f, pantsColor: 0x18181b }
+      { name: '突撃兵 ヴェルフ', badgeColor: '#94a3b8', shirtColor: 0x1e293b, pantsColor: 0x0f172a },
+      { name: '工兵 ハインリヒ', badgeColor: '#64748b', shirtColor: 0x334155, pantsColor: 0x1e293b },
+      { name: '支援兵 カール', badgeColor: '#cbd5e1', shirtColor: 0x475569, pantsColor: 0x0f172a }
     ];
 
     npcConfigs.forEach((cfg, idx) => {
-      const rig = createRealisticNPCMesh(cfg);
+      const rig = createRealisticSoldierMesh(cfg);
       const startX = (idx - 1) * 3.0;
       const startZ = -5;
       const y = getGroundHeight(startX, startZ);
@@ -675,7 +678,6 @@
           const dz = target.z - npc.z;
           const distToTarget = Math.hypot(dx, dz);
 
-          // 確実に目的地へ移動し、到着したら即座に周囲のボクセルを掘り下げて塹壕を形成
           if (distToTarget > 1.2) {
             npc.yaw = Math.atan2(dx, dz);
             npc.speed = 4.8;
@@ -685,7 +687,6 @@
           } else {
             const bx = Math.round(target.x);
             const bz = Math.round(target.z);
-            // 塹壕として幅を持たせてしっかり掘削
             for (let ox = -1; ox <= 1; ox++) {
               for (let oz = -1; oz <= 1; oz++) {
                 const curX = bx + ox;
@@ -697,10 +698,9 @@
               }
             }
             updateVisibleChunks(player.x, player.z);
-            npc.taskQueue.shift(); // 次のポイントへ進む
+            npc.taskQueue.shift();
           }
         } else {
-          // タスクがない時はプレイヤーに追従
           if (distToPlayer > 4.0) {
             const dx = player.x - npc.x;
             const dz = player.z - npc.z;
@@ -785,7 +785,7 @@
 
       if (trenchLinePoints.length > 0) {
         tCtx.beginPath();
-        tCtx.strokeStyle = '#facc15';
+        tCtx.strokeStyle = '#94a3b8';
         tCtx.lineWidth = 4;
         tCtx.lineCap = 'round';
         for (let i = 0; i < trenchLinePoints.length; i++) {
@@ -825,7 +825,7 @@
 
       if (trenchLinePoints.length > 0) {
         mmCtx.beginPath();
-        mmCtx.strokeStyle = '#facc15';
+        mmCtx.strokeStyle = '#94a3b8';
         mmCtx.lineWidth = 2;
         for (let i = 0; i < trenchLinePoints.length; i++) {
           const pt = trenchLinePoints[i];
@@ -887,7 +887,6 @@
     }, {passive: true});
     window.addEventListener('touchend', () => { isDrawingLine = false; });
 
-    // 「実行」ボタン押下時：引かれたラインを等間隔のタスクポイントに変換して全NPCに確実に割り当てる
     document.getElementById('btn-exec-trench').addEventListener('click', () => {
       if (trenchLinePoints.length === 0) {
         alert('先にマップ上に塹壕ラインを描いてください！');
@@ -922,15 +921,15 @@
           if (bIdx < MAX_GROUND_BLOCKS) {
             dummy.position.set(bx, topY, bz); dummy.scale.set(1, 0.2, 1); dummy.updateMatrix();
             groundInst.setMatrixAt(bIdx, dummy.matrix);
-            if (maxDist < HILLS_LIMIT) tmpColor.setRGB(0.34, 0.65, 0.22);
-            else tmpColor.setRGB(0.18, 0.44, 0.17);
+            if (maxDist < HILLS_LIMIT) tmpColor.setRGB(0.72, 0.76, 0.8);
+            else tmpColor.setRGB(0.55, 0.62, 0.68);
             groundInst.setColorAt(bIdx, tmpColor);
             bIdx++;
           }
           if (bIdx < MAX_GROUND_BLOCKS) {
             dummy.position.set(bx, roundTo02(topY - 0.2), bz); dummy.scale.set(1, 1.2, 1); dummy.updateMatrix();
             groundInst.setMatrixAt(bIdx, dummy.matrix);
-            tmpColor.setRGB(0.48, 0.31, 0.17);
+            tmpColor.setRGB(0.35, 0.3, 0.25);
             groundInst.setColorAt(bIdx, tmpColor);
             bIdx++;
           }
@@ -956,7 +955,7 @@
     // 8. プレイヤー制御＆レイキャスト掘削
     // ==========================================
     const markerGeo = new THREE.BoxGeometry(1.03, 0.22, 1.03);
-    const digMarker = new THREE.LineSegments(new THREE.EdgesGeometry(markerGeo), new THREE.LineBasicMaterial({ color: 0xfacc15 }));
+    const digMarker = new THREE.LineSegments(new THREE.EdgesGeometry(markerGeo), new THREE.LineBasicMaterial({ color: 0x94a3b8 }));
     scene.add(digMarker);
 
     const player = { x: 0, y: getGroundHeight(0,0), z: 0, vy: 0, eyeHeight: 1.65, yaw: 0, pitch: -0.25, onGround: true, isDashing: false };
@@ -968,7 +967,7 @@
       if (e.code === 'KeyE') performDig();
       if (e.code === 'KeyF' && nearestNPC) {
         document.getElementById('dialogue-name').textContent = nearestNPC.preset.name;
-        document.getElementById('dialogue-text').textContent = '小隊行動スタンバイよし！マップから指示を頼むぜ。';
+        document.getElementById('dialogue-text').textContent = '前線防衛陣地、構築スタンバイよし。指示を頼む。';
         document.getElementById('dialogue-box').style.display = 'block';
       }
       if (e.code === 'KeyM') openTacticalMap();
