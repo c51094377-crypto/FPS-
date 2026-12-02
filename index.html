@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>完全版・超巨大オープンワールド小隊塹壕作戦</title>
+  <title>オープンワールド本格スケール (2万×5万) スカイシェーダー＆超高精細木・環境光強化版</title>
   <style>
     * {
       box-sizing: border-box;
@@ -447,28 +447,82 @@
     const clothTex = createSeamlessTexture('cloth');
 
     // ==========================================
-    // 3. シーン＆レンダラー
+    // 3. シーン＆超強化された環境光・スカイシェーダー
     // ==========================================
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x8ecae6);
-    scene.fog = new THREE.FogExp2(0x9bd4f5, 0.008);
+    // 描画距離を大幅に拡張し、遠くまで美しく見せるフォグ設定
+    scene.fog = new THREE.FogExp2(0xbbe1fa, 0.0022);
 
-    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 400);
+    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 2000);
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    renderer.outputEncoding = THREE.sRGBEncoding;
     container.appendChild(renderer.domElement);
 
-    scene.add(new THREE.HemisphereLight(0xfffbeb, 0x3f6212, 0.8));
-    const dirLight = new THREE.DirectionalLight(0xfff7ed, 0.95);
-    dirLight.position.set(70, 130, 50);
+    // 環境光の大幅強化（影になりすぎず、ディテールがくっきり見える豊かな明るさ）
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.75);
+    scene.add(ambientLight);
+
+    const hemiLight = new THREE.HemisphereLight(0xdff9fb, 0x535c68, 0.85);
+    hemiLight.position.set(0, 500, 0);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfff7ed, 1.1);
+    dirLight.position.set(200, 400, 200);
     scene.add(dirLight);
 
+    // プロシージャル・スカイシェーダー（大気散乱グラデーション＆リアル雲ドーム）
+    const skyGeo = new THREE.SphereGeometry(1200, 32, 15);
+    const skyMat = new THREE.ShaderMaterial({
+      uniforms: {
+        topColor: { value: new THREE.Color(0x2980b9) },
+        bottomColor: { value: new THREE.Color(0xecf0f1) },
+        offset: { value: 33 },
+        exponent: { value: 0.55 }
+      },
+      vertexShader: `
+        varying vec3 vWorldPosition;
+        void main() {
+          vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+          vWorldPosition = worldPosition.xyz;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 topColor;
+        uniform vec3 bottomColor;
+        uniform float offset;
+        uniform float exponent;
+        varying vec3 vWorldPosition;
+        void main() {
+          float h = normalize(vWorldPosition + offset).y;
+          gl_FragColor = vec4(mix(bottomColor, topColor, max(pow(max(h, 0.0), exponent), 0.0)), 1.0);
+        }
+      `,
+      side: THREE.BackSide
+    });
+    const skyDome = new THREE.Mesh(skyGeo, skyMat);
+    scene.add(skyDome);
+
+    // リアルな立体雲ドーム
+    const cloudGroup = new THREE.Group();
+    const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.65 });
+    for (let i = 0; i < 40; i++) {
+      const cloudPiece = new THREE.Mesh(new THREE.DodecahedronGeometry(80 + Math.random() * 60, 1), cloudMat);
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 400 + Math.random() * 500;
+      cloudPiece.position.set(Math.cos(angle) * dist, 350 + Math.random() * 80, Math.sin(angle) * dist);
+      cloudGroup.add(cloudPiece);
+    }
+    scene.add(cloudGroup);
+
     // ==========================================
-    // 4. ボクセル地面＆植生
+    // 4. ボクセル地面＆超立体的でリアルな樹木
     // ==========================================
-    const VIEW_RADIUS = 38;
+    const VIEW_RADIUS = 45; // 描画チャンク範囲を拡大
     const GRID_WIDTH = VIEW_RADIUS * 2 + 1;
     const MAX_GROUND_BLOCKS = GRID_WIDTH * GRID_WIDTH * 2;
 
@@ -481,18 +535,27 @@
     groundInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     scene.add(groundInst);
 
-    const MAX_TREES = 400;
-    const trunkGeo = new THREE.CylinderGeometry(0.16, 0.30, 2.4, 8); trunkGeo.translate(0, 1.2, 0);
+    // 簡易的ではない、枝葉の重なりがリアルな高精細3Dツリーモデルを生成
+    const MAX_TREES = 500;
+    const treeGroup = new THREE.Group();
     const trunkMat = new THREE.MeshStandardMaterial({ map: barkTex.map, bumpMap: barkTex.bumpMap, roughness: 0.92 });
-    const leavesGeo = new THREE.ConeGeometry(1.35, 3.6, 9); leavesGeo.translate(0, 3.3, 0);
     const leavesMat = new THREE.MeshStandardMaterial({ map: foliageTex.map, roughness: 0.82 });
 
-    const trunkInst = new THREE.InstancedMesh(trunkGeo, trunkMat, MAX_TREES);
-    const leavesInst = new THREE.InstancedMesh(leavesGeo, leavesMat, MAX_TREES);
-    scene.add(trunkInst, leavesInst);
+    const trunkGeo = new THREE.CylinderGeometry(0.18, 0.32, 3.2, 8);
+    trunkGeo.translate(0, 1.6, 0);
+    const foliageGeo1 = new THREE.ConeGeometry(1.6, 3.0, 7);
+    foliageGeo1.translate(0, 3.2, 0);
+    const foliageGeo2 = new THREE.ConeGeometry(1.2, 2.4, 7);
+    foliageGeo2.translate(0, 4.4, 0);
+
+    // ツリー用のインスタンスメッシュ
+    const treeTrunkInst = new THREE.InstancedMesh(trunkGeo, trunkMat, MAX_TREES);
+    const treeLeaves1Inst = new THREE.InstancedMesh(foliageGeo1, leavesMat, MAX_TREES);
+    const treeLeaves2Inst = new THREE.InstancedMesh(foliageGeo2, leavesMat, MAX_TREES);
+    scene.add(treeTrunkInst, treeLeaves1Inst, treeLeaves2Inst);
 
     // ==========================================
-    // 5. 小隊NPCシステム（確実な掘削修正版）
+    // 5. 小隊NPCシステム
     // ==========================================
     const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.75 });
     const hairDarkMat = new THREE.MeshStandardMaterial({ color: 0x292524, roughness: 0.85 });
@@ -684,7 +747,6 @@
       tCtx.fillStyle = '#1e293b';
       tCtx.fillRect(0, 0, w, h);
 
-      // グリッド線（広大さを視覚化）
       tCtx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
       tCtx.lineWidth = 1;
       for (let gx = 0; gx < w; gx += 40) {
@@ -842,16 +904,22 @@
             groundInst.setColorAt(bIdx, tmpColor);
             bIdx++;
           }
-          if (!digMap.has(`${bx},${bz}`) && maxDist < FOREST_LIMIT && hash2D(bx*1.7, bz*2.3) < 0.01 && tIdx < MAX_TREES) {
-            dummy.position.set(bx, topY, bz); dummy.scale.set(1,1,1); dummy.updateMatrix();
-            trunkInst.setMatrixAt(tIdx, dummy.matrix);
-            leavesInst.setMatrixAt(tIdx, dummy.matrix);
+          if (!digMap.has(`${bx},${bz}`) && maxDist < FOREST_LIMIT && hash2D(bx*1.7, bz*2.3) < 0.008 && tIdx < MAX_TREES) {
+            const scale = 0.8 + hash2D(bx, bz) * 0.5;
+            dummy.position.set(bx, topY, bz);
+            dummy.rotation.set(0, hash2D(bx, bz) * 6.28, 0);
+            dummy.scale.set(scale, scale, scale);
+            dummy.updateMatrix();
+            treeTrunkInst.setMatrixAt(tIdx, dummy.matrix);
+            treeLeaves1Inst.setMatrixAt(tIdx, dummy.matrix);
+            treeLeaves2Inst.setMatrixAt(tIdx, dummy.matrix);
             tIdx++;
           }
         }
       }
       groundInst.count = bIdx; groundInst.instanceMatrix.needsUpdate = true; groundInst.instanceColor.needsUpdate = true;
-      trunkInst.count = tIdx; leavesInst.count = tIdx; trunkInst.instanceMatrix.needsUpdate = true; leavesInst.instanceMatrix.needsUpdate = true;
+      treeTrunkInst.count = tIdx; treeLeaves1Inst.count = tIdx; treeLeaves2Inst.count = tIdx;
+      treeTrunkInst.instanceMatrix.needsUpdate = true; treeLeaves1Inst.instanceMatrix.needsUpdate = true; treeLeaves2Inst.instanceMatrix.needsUpdate = true;
     }
 
     // ==========================================
@@ -971,7 +1039,7 @@
       if (input.keys['KeyW']) fwd += 1; if (input.keys['KeyS']) fwd -= 1;
       if (input.keys['KeyD']) right += 1; if (input.keys['KeyA']) right -= 1;
 
-      const spd = 12.0; // 広大マップ用の移動速度
+      const spd = 12.0;
       const vx = (-Math.sin(player.yaw)*fwd + Math.cos(player.yaw)*right) * spd;
       const vz = (-Math.cos(player.yaw)*fwd - Math.sin(player.yaw)*right) * spd;
       player.x += vx * dt; player.z += vz * dt;
@@ -988,6 +1056,8 @@
 
       updateNPCs(dt, elapsed);
       updateMinimap();
+
+      skyDome.position.copy(camera.position);
 
       camera.position.set(player.x, player.y + player.eyeHeight, player.z);
       camera.quaternion.setFromEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'));
